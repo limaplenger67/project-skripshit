@@ -115,6 +115,7 @@ mysqli_stmt_close($stmtNext);
 // HANYA AWAL BAGIAN A, B, DAN C
 // ==========================================
 
+
 $pertanyaanPemantikMap = [
 
     11 => "Pernahkah kamu melihat sebuah benda yang bergerak dari satu tempat ke tempat lain? Bagaimana cara kita menyatakan besar dan arah perpindahan benda tersebut menggunakan konsep vektor?",
@@ -127,7 +128,152 @@ $pertanyaanPemantikMap = [
 
 $pertanyaanPemantik = $pertanyaanPemantikMap[$id] ?? "";
 
-$adaPemantik = !empty($pertanyaanPemantik);
+$isRotasi = ($submateri["materi_judul"] === "Dinamika Rotasi");
+
+// ==========================================
+// SIMPAN HASIL PENYELIDIKAN PBL
+// ==========================================
+
+if ($_SERVER["REQUEST_METHOD"] === "POST" && $isRotasi) {
+
+    $siswaId = (int) $_SESSION["siswa_id"];
+
+    $namaKelompok = trim($_POST["nama_kelompok"] ?? "");
+    $nomorMisi = (int) ($_POST["nomor_misi"] ?? 0);
+
+    $identifikasi = trim($_POST["jawaban_identifikasi"] ?? "");
+    $konsep = trim($_POST["jawaban_konsep"] ?? "");
+    $analisis = trim($_POST["jawaban_analisis"] ?? "");
+    $kesimpulan = trim($_POST["jawaban_kesimpulan"] ?? "");
+
+    if (
+        $namaKelompok === "" ||
+        $nomorMisi < 1 ||
+        $nomorMisi > 6 ||
+        $identifikasi === "" ||
+        $konsep === "" ||
+        $analisis === "" ||
+        $kesimpulan === ""
+    ) {
+        $_SESSION["flash"]["error"] = "Semua bagian LKPD harus diisi.";
+    } else {
+
+        $stmtSimpan = mysqli_prepare(
+            $conn,
+            "INSERT INTO hasil_penyelidikan_rotasi
+            (siswa_id, submateri_id, nama_kelompok, nomor_misi,
+             jawaban_identifikasi, jawaban_konsep,
+             jawaban_analisis, jawaban_kesimpulan)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            ON DUPLICATE KEY UPDATE
+                nama_kelompok = VALUES(nama_kelompok),
+                nomor_misi = VALUES(nomor_misi),
+                jawaban_identifikasi = VALUES(jawaban_identifikasi),
+                jawaban_konsep = VALUES(jawaban_konsep),
+                jawaban_analisis = VALUES(jawaban_analisis),
+                jawaban_kesimpulan = VALUES(jawaban_kesimpulan)"
+        );
+
+        mysqli_stmt_bind_param(
+            $stmtSimpan,
+            "iisissss",
+            $siswaId,
+            $id,
+            $namaKelompok,
+            $nomorMisi,
+            $identifikasi,
+            $konsep,
+            $analisis,
+            $kesimpulan
+        );
+
+        if (mysqli_stmt_execute($stmtSimpan)) {
+            $_SESSION["flash"]["success"] = "Hasil penyelidikan berhasil disimpan.";
+        } else {
+            $_SESSION["flash"]["error"] = "Hasil penyelidikan gagal disimpan.";
+        }
+
+        mysqli_stmt_close($stmtSimpan);
+    }
+
+    header("Location: submateri-detail.php?id=" . $id);
+    exit;
+}
+
+$pemantikRotasiMap = [
+
+    5 => [
+        "judul" => "Mengapa Benda Dapat Berputar?",
+        "cerita" => "Bayangkan kamu sedang membuka pintu. Ketika mendorong bagian dekat engsel, pintu terasa lebih sulit dibuka dibandingkan ketika mendorong bagian ujungnya.",
+        "pertanyaan" => "Mengapa posisi saat memberikan gaya dapat memengaruhi kemudahan pintu untuk berputar?"
+    ],
+
+    6 => [
+        "judul" => "Bagaimana Gaya Memengaruhi Putaran?",
+        "cerita" => "Dua orang mendorong pintu dengan gaya yang sama. Orang pertama mendorong dekat engsel, sedangkan orang kedua mendorong bagian ujung pintu.",
+        "pertanyaan" => "Siapa yang lebih mudah membuat pintu berputar? Mengapa jarak titik gaya dari poros berpengaruh?"
+    ],
+
+    7 => [
+        "judul" => "Mengapa Ada Benda yang Sulit Diputar?",
+        "cerita" => "Bayangkan dua roda dengan massa yang sama, tetapi susunan massanya berbeda. Salah satu roda memiliki massa yang lebih banyak di bagian tepinya.",
+        "pertanyaan" => "Menurutmu, roda manakah yang lebih sulit dipercepat putarannya? Apa pengaruh penyebaran massa terhadap gerak rotasi?"
+    ],
+
+    8 => [
+        "judul" => "Mengapa Putaran Penari Dapat Berubah?",
+        "cerita" => "Seorang penari berputar dengan kedua tangan direntangkan. Ketika kedua tangannya dirapatkan ke tubuh, putarannya menjadi lebih cepat.",
+        "pertanyaan" => "Mengapa kecepatan putaran penari berubah ketika posisi tangannya berubah?"
+    ],
+
+    9 => [
+        "judul" => "Bagaimana Energi Menghasilkan Gerak Rotasi?",
+        "cerita" => "Sebuah roda yang awalnya diam kemudian diberi gaya hingga berputar. Semakin lama, roda tersebut dapat memiliki kecepatan putaran yang lebih besar.",
+        "pertanyaan" => "Dari mana energi gerak rotasi roda berasal? Bagaimana usaha yang diberikan dapat memengaruhi energi rotasinya?"
+    ],
+
+    10 => [
+        "judul" => "Apa yang Membuat Gerak Rotasi Berubah?",
+        "cerita" => "Sebuah roda berputar pada porosnya. Ketika diberikan gaya yang menghasilkan momen gaya, kecepatan putar roda dapat berubah.",
+        "pertanyaan" => "Bagaimana hubungan antara resultan momen gaya, momen inersia, dan percepatan sudut roda?"
+    ]
+
+];
+
+$pemantikRotasi = $pemantikRotasiMap[$id] ?? null;
+
+$dataLKPD = null;
+
+if ($isRotasi) {
+    $siswaId = (int) $_SESSION["siswa_id"];
+
+    $stmtLKPD = mysqli_prepare(
+        $conn,
+        "SELECT * FROM hasil_penyelidikan_rotasi
+         WHERE siswa_id = ? AND submateri_id = ?
+         LIMIT 1"
+    );
+
+    mysqli_stmt_bind_param($stmtLKPD, "ii", $siswaId, $id);
+    mysqli_stmt_execute($stmtLKPD);
+
+    $dataLKPD = mysqli_fetch_assoc(
+        mysqli_stmt_get_result($stmtLKPD)
+    );
+
+    mysqli_stmt_close($stmtLKPD);
+}
+
+$adaPemantik = !empty($pertanyaanPemantik) ||
+    ($isRotasi && $pemantikRotasi !== null);
+
+$tahapPBL = [
+    "Orientasi Masalah",
+    "Mengorganisasi Peserta Didik",
+    "Membimbing Penyelidikan",
+    "Mengembangkan dan Menyajikan Hasil",
+    "Menganalisis dan Mengevaluasi"
+];
 
 require_once "includes/head.php";
 ?>
@@ -135,6 +281,17 @@ require_once "includes/head.php";
 <body class="min-h-screen bg-warmwhite font-body text-darktext">
 
 <?php require_once "includes/navbar.php"; ?>
+<?php if ($pesanSukses = getFlash("success")): ?>
+    <div class="mx-auto mt-4 max-w-3xl rounded-xl border border-green-200 bg-green-50 px-5 py-4 text-sm font-semibold text-green-700">
+        <?php echo htmlspecialchars($pesanSukses); ?>
+    </div>
+<?php endif; ?>
+
+<?php if ($pesanError = getFlash("error")): ?>
+    <div class="mx-auto mt-4 max-w-3xl rounded-xl border border-red-200 bg-red-50 px-5 py-4 text-sm font-semibold text-red-700">
+        <?php echo htmlspecialchars($pesanError); ?>
+    </div>
+<?php endif; ?>
 
 <main class="mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:py-14">
 
@@ -179,9 +336,156 @@ require_once "includes/head.php";
     </div>
 
 
+<?php if ($isRotasi): ?>
+
+    <!-- NAVIGASI TAHAP PBL -->
+
+    <section class="mt-8 rounded-2xl border border-darktext/10 bg-white p-5 sm:p-6">
+
+        <div class="flex items-center justify-between gap-3">
+            <div>
+                <p class="text-xs font-semibold uppercase tracking-wider text-darktext/50">
+                    Alur Pembelajaran
+                </p>
+
+                <h2 class="mt-1 font-heading text-lg font-bold text-navy">
+                    Problem Based Learning
+                </h2>
+            </div>
+
+            <span class="rounded-full bg-lavender px-3 py-1 text-xs font-semibold text-navy">
+                5 Tahap
+            </span>
+        </div>
+
+        <div class="mt-5 grid grid-cols-5 gap-2">
+
+            <?php foreach ($tahapPBL as $index => $tahap): ?>
+
+                <div class="text-center">
+
+                    <div class="mx-auto flex h-9 w-9 items-center justify-center rounded-full bg-lavender text-sm font-bold text-navy">
+                        <?php echo $index + 1; ?>
+                    </div>
+
+                    <p class="mt-2 text-[10px] font-semibold leading-tight text-darktext/70 sm:text-xs">
+                        <?php echo htmlspecialchars($tahap); ?>
+                    </p>
+
+                </div>
+
+            <?php endforeach; ?>
+
+        </div>
+
+    </section>
+
+<?php endif; ?>
+
     <!-- PERTANYAAN PEMANTIK -->
 
-    <?php if ($adaPemantik): ?>
+    
+<!-- ==========================================
+     ORIENTASI MASALAH PBL DAN PEMANTIK VEKTOR
+========================================== -->
+
+<?php if ($isRotasi && $pemantikRotasi): ?>
+
+    <section class="mt-8 overflow-hidden rounded-2xl border border-darktext/10 bg-white">
+
+        <div class="bg-navy p-6 text-warmwhite sm:p-8">
+
+            <span class="inline-flex rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">
+                Tahap 1 · Orientasi Masalah
+            </span>
+
+            <h2 class="mt-4 font-heading text-2xl font-bold">
+                <?php echo htmlspecialchars($pemantikRotasi["judul"]); ?>
+            </h2>
+
+            <p class="mt-3 text-sm leading-relaxed text-white/80">
+                Amati permasalahan berikut dan pikirkan bagaimana konsep dinamika rotasi dapat membantu menjelaskannya.
+            </p>
+
+        </div>
+
+        <div class="p-6 sm:p-8">
+
+            <div class="rounded-xl bg-lavender/50 p-5">
+
+                <p class="text-sm font-semibold text-navy">
+                    Situasi Permasalahan
+                </p>
+
+                <p class="mt-3 leading-relaxed text-darktext/90">
+                    <?php echo htmlspecialchars($pemantikRotasi["cerita"]); ?>
+                </p>
+
+            </div>
+
+            <div class="mt-5">
+
+                <h3 class="font-heading font-bold text-navy">
+                    Pertanyaan Pemantik
+                </h3>
+
+                <p class="mt-2 leading-relaxed text-darktext/90">
+                    <?php echo htmlspecialchars($pemantikRotasi["pertanyaan"]); ?>
+                </p>
+
+            </div>
+
+            <div class="mt-6">
+            <div id="area-jawab">
+
+                <label for="jawaban-siswa" class="block text-sm font-semibold text-darktext/80">
+                    Tuliskan pendapat awalmu:
+                </label>
+
+                <textarea
+                    id="jawaban-siswa"
+                    rows="4"
+                    placeholder="Tuliskan jawabanmu berdasarkan pengamatan dan pemahaman awal..."
+                    class="mt-2 w-full rounded-xl border border-darktext/15 bg-warmwhite px-4 py-3 leading-relaxed text-darktext focus:border-navy focus:outline-none"
+                ></textarea>
+
+                <p id="error-pemantik" class="mt-2 hidden text-sm font-semibold text-red-600">
+                    Silakan isi jawabanmu terlebih dahulu.
+                </p>
+
+            </div>
+
+                <button
+                    type="button"
+                    id="btn-kirim-jawaban"
+                    class="mt-4 rounded-full bg-navy px-6 py-2.5 text-sm font-semibold text-warmwhite transition-colors hover:bg-blue"
+                >
+                    Simpan Jawaban
+                </button>
+
+            </div>
+
+            <div id="hasil-jawaban" class="mt-5 hidden rounded-xl border border-darktext/10 bg-lavender/40 p-4">
+
+                <p class="text-sm font-semibold text-navy">
+                    Jawaban awalmu:
+                </p>
+
+                <p id="isi-jawaban" class="mt-2 whitespace-pre-line leading-relaxed text-darktext/90"></p>
+
+                <p class="mt-3 text-xs italic text-darktext/60">
+                    Simpan pemikiran awalmu dan bandingkan kembali setelah mempelajari materi.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+<?php elseif ($adaPemantik): ?>
+
+    <!-- PERTANYAAN PEMANTIK VEKTOR -->
 
     <section
         id="card-pemantik"
@@ -193,17 +497,12 @@ require_once "includes/head.php";
         </h2>
 
         <p class="mt-3 leading-relaxed text-darktext/90">
-
             <?php echo htmlspecialchars($pertanyaanPemantik); ?>
-
         </p>
 
         <div id="area-jawab">
 
-            <label
-                for="jawaban-siswa"
-                class="mt-5 block text-sm font-semibold text-darktext/80"
-            >
+            <label for="jawaban-siswa" class="mt-5 block text-sm font-semibold text-darktext/80">
                 Tulis jawabanmu berdasarkan pemahaman awalmu:
             </label>
 
@@ -214,10 +513,7 @@ require_once "includes/head.php";
                 class="mt-2 w-full rounded-xl border border-darktext/15 bg-warmwhite px-4 py-3 leading-relaxed text-darktext focus:border-navy focus:outline-none"
             ></textarea>
 
-            <p
-                id="error-pemantik"
-                class="mt-2 hidden text-sm font-semibold text-red-600"
-            >
+            <p id="error-pemantik" class="mt-2 hidden text-sm font-semibold text-red-600">
                 Silakan isi jawabanmu terlebih dahulu sebelum mengirim.
             </p>
 
@@ -231,21 +527,13 @@ require_once "includes/head.php";
 
         </div>
 
-        <!-- HASIL JAWABAN -->
-
-        <div
-            id="hasil-jawaban"
-            class="mt-5 hidden rounded-xl border border-darktext/10 bg-lavender/40 p-4"
-        >
+        <div id="hasil-jawaban" class="mt-5 hidden rounded-xl border border-darktext/10 bg-lavender/40 p-4">
 
             <p class="text-sm font-semibold text-navy">
                 Jawabanmu:
             </p>
 
-            <p
-                id="isi-jawaban"
-                class="mt-2 whitespace-pre-line leading-relaxed text-darktext/90"
-            ></p>
+            <p id="isi-jawaban" class="mt-2 whitespace-pre-line leading-relaxed text-darktext/90"></p>
 
             <p class="mt-3 text-xs italic text-darktext/60">
                 Ini adalah pemahaman awalmu. Sekarang bandingkan dengan pembahasan materi di bawah ini!
@@ -255,54 +543,107 @@ require_once "includes/head.php";
 
     </section>
 
+<?php endif; ?>
+
+    
+<!-- ==========================================
+     PEMBAHASAN MATERI
+========================================== -->
+
+<article
+    id="pembahasan-materi"
+    class="mt-8 overflow-hidden rounded-2xl border border-darktext/10 bg-white"
+    <?php if ($adaPemantik): ?>
+        style="display:none;"
     <?php endif; ?>
+>
 
+    <!-- HEADER MATERI -->
 
-    <!-- PEMBAHASAN MATERI -->
+    <div class="border-b border-darktext/10 bg-lavender/40 p-6 sm:p-8">
 
-    <article
-        id="pembahasan-materi"
-        class="mt-8 rounded-2xl border border-darktext/10 bg-white p-6 sm:p-8"
-        <?php if ($adaPemantik): ?>
-            style="display:none;"
+        <?php if ($isRotasi): ?>
+
+            <span class="inline-flex rounded-full bg-navy px-3 py-1 text-xs font-semibold text-white">
+                Materi Pembelajaran
+            </span>
+
+            <h2 class="mt-4 font-heading text-2xl font-bold text-navy">
+                Mari Pelajari Konsepnya!
+            </h2>
+
+            <p class="mt-2 text-sm leading-relaxed text-darktext/70">
+                Pelajari penjelasan berikut untuk memahami permasalahan yang telah kamu amati sebelumnya.
+            </p>
+
+        <?php else: ?>
+
+            <h2 class="font-heading text-xl font-bold text-navy">
+                Pembahasan Materi
+            </h2>
+
+            <p class="mt-2 text-sm leading-relaxed text-darktext/70">
+                Pelajari materi berikut dengan saksama.
+            </p>
+
         <?php endif; ?>
-    >
 
-        <h2 class="font-heading text-lg font-bold text-navy">
-            Pembahasan Materi
-        </h2>
+    </div>
 
+
+    <!-- KONTEN MATERI -->
+
+    <div class="p-6 sm:p-8">
 
         <!-- FITUR SUARA -->
 
-        <div class="mt-4 flex flex-wrap gap-2">
+        <div class="flex flex-wrap items-center justify-between gap-3">
 
-            <button
-                type="button"
-                id="btn-baca"
-                class="rounded-full bg-navy px-5 py-2.5 text-sm font-semibold text-warmwhite transition-colors hover:bg-blue"
-            >
-                🔊 Dengarkan Materi
-            </button>
+            <div>
+                <h3 class="font-heading font-bold text-navy">
+                    Isi Pembelajaran
+                </h3>
 
-            <button
-                type="button"
-                id="btn-stop"
-                class="rounded-full border-2 border-darktext/15 px-5 py-2.5 text-sm font-semibold text-darktext transition-colors hover:border-navy hover:text-navy"
-            >
-                ⏹ Stop
-            </button>
+                <p class="mt-1 text-xs text-darktext/60">
+                    Kamu dapat mendengarkan materi melalui fitur suara.
+                </p>
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+
+                <button
+                    type="button"
+                    id="btn-baca"
+                    class="rounded-full bg-navy px-5 py-2.5 text-sm font-semibold text-warmwhite transition-colors hover:bg-blue"
+                >
+                    🔊 Dengarkan
+                </button>
+
+                <button
+                    type="button"
+                    id="btn-stop"
+                    class="rounded-full border border-darktext/20 px-5 py-2.5 text-sm font-semibold text-darktext transition-colors hover:border-navy hover:text-navy"
+                >
+                    ⏹ Stop
+                </button>
+
+            </div>
 
         </div>
 
 
+        <!-- PEMBATAS -->
+
+        <div class="my-6 border-t border-darktext/10"></div>
+
+
         <!-- ISI MATERI -->
 
-        <div class="mt-6" id="isi-materi-suara">
+        <div id="isi-materi-suara">
 
             <?php if (!empty($submateri["isi"])): ?>
 
-                <div class="space-y-4 leading-relaxed text-darktext/90">
+                <div class="space-y-5 text-[15px] leading-8 text-darktext/90">
 
                     <?php
 
@@ -326,17 +667,21 @@ require_once "includes/head.php";
                             str_ends_with($blok, '\]')
                         ) {
 
+                            echo '<div class="my-5 overflow-x-auto rounded-xl bg-lavender/30 p-4 text-center">';
+                            
                             echo htmlspecialchars(
                                 $blok,
                                 ENT_QUOTES,
                                 "UTF-8"
                             );
 
+                            echo '</div>';
+
                         } else {
 
-                            echo "<p>" .
-                                nl2br(htmlspecialchars($blok)) .
-                                "</p>";
+                            echo '<p class="leading-8">' .
+                                nl2br(htmlspecialchars($blok, ENT_QUOTES, "UTF-8")) .
+                                '</p>';
 
                         }
 
@@ -348,16 +693,25 @@ require_once "includes/head.php";
 
             <?php else: ?>
 
-                <p class="text-darktext/60">
-                    Isi submateri ini belum tersedia.
-                </p>
+                <div class="rounded-xl bg-lavender/30 p-5 text-center">
+
+                    <p class="font-semibold text-navy">
+                        Materi belum tersedia
+                    </p>
+
+                    <p class="mt-2 text-sm text-darktext/70">
+                        Materi pembelajaran untuk bagian ini akan segera ditambahkan.
+                    </p>
+
+                </div>
 
             <?php endif; ?>
 
         </div>
 
-    </article>
+    </div>
 
+</article>
 
     <!-- SIMULASI -->
 
@@ -378,65 +732,558 @@ require_once "includes/head.php";
     <?php endif; ?>
 
 
-    <!-- MATERI VISUAL -->
+    
 
-    <?php if (!empty($submateri["media"])): ?>
+<!-- ==========================================
+     VIDEO PEMBELAJARAN
+========================================== -->
 
-        <section class="mt-8 rounded-2xl border border-darktext/10 bg-white p-6 sm:p-8">
+<?php if ($isRotasi): ?>
 
-            <h2 class="font-heading text-lg font-bold text-navy">
-                Materi Visual
+    <section class="mt-8 rounded-2xl border border-darktext/10 bg-white p-6 sm:p-8">
+
+        <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-darktext/50">
+                Media Pembelajaran
+            </span>
+
+            <h2 class="mt-2 font-heading text-xl font-bold text-navy">
+                Video Pembelajaran
             </h2>
 
+            <p class="mt-2 text-sm leading-relaxed text-darktext/70">
+                Simak video berikut untuk membantu memahami konsep dinamika rotasi.
+            </p>
+        </div>
+
+        <?php if (!empty($submateri["video_pembelajaran"])): ?>
+
             <?php
+            $urlVideo = trim($submateri["video_pembelajaran"]);
 
-            $ekstensi = strtolower(
-                pathinfo(
-                    $submateri["media"],
-                    PATHINFO_EXTENSION
-                )
-            );
+            if (
+                strpos($urlVideo, "youtube.com") !== false ||
+                strpos($urlVideo, "youtu.be") !== false
+            ) {
+                $videoId = "";
 
+                if (strpos($urlVideo, "youtu.be") !== false) {
+                    $videoId = trim(parse_url($urlVideo, PHP_URL_PATH), "/");
+                } else {
+                    parse_str(
+                        parse_url($urlVideo, PHP_URL_QUERY) ?? "",
+                        $parameterVideo
+                    );
+
+                    $videoId = $parameterVideo["v"] ?? "";
+                }
+
+                if (empty($videoId)) {
+                    $pathVideo = trim(parse_url($urlVideo, PHP_URL_PATH), "/");
+                    $bagianUrl = explode("/", $pathVideo);
+                    $videoId = end($bagianUrl);
+                }
+            }
             ?>
 
-            <?php if ($ekstensi === "pdf"): ?>
+            <div class="mt-5 aspect-video overflow-hidden rounded-xl bg-darktext/5">
+                <?php if (!empty($videoId) && (
+                    strpos($urlVideo, "youtube.com") !== false ||
+                    strpos($urlVideo, "youtu.be") !== false
+                )): ?>
+
+                    <iframe
+                        src="https://www.youtube.com/embed/<?php echo htmlspecialchars($videoId); ?>"
+                        class="h-full w-full"
+                        title="Video Pembelajaran"
+                        allowfullscreen
+                    ></iframe>
+
+                <?php else: ?>
+
+                    <video controls class="h-full w-full">
+                        <source src="<?php echo htmlspecialchars($urlVideo); ?>" type="video/mp4">
+                        Browser kamu tidak mendukung pemutar video.
+                    </video>
+
+                <?php endif; ?>
+            </div>
+
+        <?php else: ?>
+
+            <div class="mt-5 flex aspect-video flex-col items-center justify-center rounded-xl border-2 border-dashed border-darktext/15 bg-warmwhite p-6 text-center">
+
+                <div class="flex h-14 w-14 items-center justify-center rounded-full bg-lavender text-2xl">
+                    ▶
+                </div>
+
+                <p class="mt-4 font-semibold text-navy">
+                    Video pembelajaran akan segera tersedia
+                </p>
+
+                <p class="mt-2 text-sm text-darktext/60">
+                    Video penjelasan untuk submateri ini sedang dipersiapkan.
+                </p>
+
+            </div>
+
+        <?php endif; ?>
+
+        </section>
+
+<?php if ($isRotasi): ?>
+
+    <!-- TAHAP 2: MENGORGANISASI PESERTA DIDIK -->
+
+    <section class="mt-8 rounded-2xl border border-darktext/10 bg-white p-6 sm:p-8">
+
+        <div class="flex items-center gap-3">
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-lavender font-bold text-navy">
+                2
+            </span>
+
+            <div>
+                <p class="text-xs font-semibold uppercase tracking-wider text-darktext/50">
+                    Tahap 2 · Problem Based Learning
+                </p>
+
+                <h2 class="mt-1 font-heading text-xl font-bold text-navy">
+                    Bentuk Kelompok dan Pilih Misi!
+                </h2>
+            </div>
+        </div>
+
+        <p class="mt-5 leading-relaxed text-darktext/80">
+            Sekarang saatnya bekerja sama untuk menyelesaikan permasalahan dinamika rotasi.
+            Bentuk kelompok yang terdiri dari beberapa orang, kemudian pilih satu kasus untuk dianalisis bersama.
+        </p>
+
+        <div class="mt-6 rounded-xl bg-lavender/40 p-5">
+            <h3 class="font-semibold text-navy">
+                Petunjuk Kegiatan
+            </h3>
+
+            <ol class="mt-3 list-decimal space-y-2 pl-5 text-sm leading-relaxed text-darktext/80">
+                <li>Bentuk kelompok sesuai arahan guru.</li>
+                <li>Pilih satu kasus yang tersedia untuk kelompokmu.</li>
+                <li>Diskusikan pembagian tugas setiap anggota.</li>
+                <li>Catat informasi awal yang diperlukan untuk menyelesaikan kasus.</li>
+            </ol>
+        </div>
+
+        <h3 class="mt-7 font-heading font-bold text-navy">
+            Pilih Misi Kelompok
+        </h3>
+
+        <p class="mt-2 text-sm text-darktext/60">
+            Setiap kelompok memilih satu kasus yang berbeda.
+        </p>
+
+        <div class="mt-4 grid gap-3 sm:grid-cols-2">
+
+            <?php
+            $daftarMisi = [
+                [
+                    "nomor" => 1,
+                    "judul" => "Rahasia Gagang Pintu",
+                    "kasus" => "Mengapa gagang pintu dipasang jauh dari engsel?",
+                    "konsep" => "Momen Gaya"
+                ],
+                [
+                    "nomor" => 2,
+                    "judul" => "Dua Roda Berbeda",
+                    "kasus" => "Mengapa roda dengan distribusi massa berbeda memiliki karakter putaran yang berbeda?",
+                    "konsep" => "Momen Inersia"
+                ],
+                [
+                    "nomor" => 3,
+                    "judul" => "Putaran Sang Penari",
+                    "kasus" => "Mengapa penari berputar lebih cepat saat merapatkan kedua tangannya?",
+                    "konsep" => "Momentum Sudut"
+                ],
+                [
+                    "nomor" => 4,
+                    "judul" => "Energi pada Roda",
+                    "kasus" => "Bagaimana energi dapat digunakan untuk membuat roda berputar?",
+                    "konsep" => "Usaha dan Energi Rotasi"
+                ],
+                [
+                    "nomor" => 5,
+                    "judul" => "Gaya dan Putaran Roda",
+                    "kasus" => "Bagaimana gaya memengaruhi percepatan putaran roda?",
+                    "konsep" => "Hukum Newton Rotasi"
+                ],
+                [
+                    "nomor" => 6,
+                    "judul" => "Strategi Pesepeda",
+                    "kasus" => "Mengapa pesepeda dapat mengayuh dengan lebih mudah pada kondisi gigi tertentu?",
+                    "konsep" => "Penerapan Dinamika Rotasi"
+                ]
+            ];
+
+            foreach ($daftarMisi as $misi):
+            ?>
+
+                <label class="block cursor-pointer rounded-xl border border-darktext/10 p-4 transition-colors hover:border-navy/40 hover:bg-lavender/20">
+
+    <input
+    type="radio"
+    name="nomor_misi"
+    value="<?php echo $misi["nomor"]; ?>"
+    class="mb-3 accent-navy"
+    <?php echo ($dataLKPD && (int) $dataLKPD["nomor_misi"] === (int) $misi["nomor"]) ? "checked" : ""; ?>
+>
+
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="rounded-full bg-lavender px-3 py-1 text-xs font-bold text-navy">
+                            Misi <?php echo $misi["nomor"]; ?>
+                        </span>
+
+                        <span class="text-xs text-darktext/50">
+                            <?php echo htmlspecialchars($misi["konsep"]); ?>
+                        </span>
+                    </div>
+
+                    <h4 class="mt-3 font-heading font-bold text-navy">
+                        <?php echo htmlspecialchars($misi["judul"]); ?>
+                    </h4>
+
+                    <p class="mt-2 text-sm leading-relaxed text-darktext/75">
+                        <?php echo htmlspecialchars($misi["kasus"]); ?>
+                    </p>
+
+                </label>
+
+            <?php endforeach; ?>
+
+        </div>
+
+        <div class="mt-6 rounded-xl border border-dashed border-darktext/20 p-5">
+
+            <h3 class="font-semibold text-navy">
+                Pembagian Tugas Kelompok
+            </h3>
+
+            <p class="mt-2 text-sm leading-relaxed text-darktext/70">
+                Diskusikan pembagian tugas agar setiap anggota berkontribusi dalam penyelesaian misi.
+            </p>
+
+            <ul class="mt-3 space-y-2 text-sm text-darktext/80">
+                <li>• Koordinator: mengatur jalannya diskusi.</li>
+                <li>• Pencari informasi: mengumpulkan informasi yang dibutuhkan.</li>
+                <li>• Analis: membantu menghubungkan kasus dengan konsep fisika.</li>
+                <li>• Penyaji: menyampaikan hasil diskusi kelompok.</li>
+            </ul>
+
+        </div>
+
+    </section>
+
+<?php endif; ?>
+
+<?php if ($isRotasi): ?>
+
+    <!-- TAHAP 3: MEMBIMBING PENYELIDIKAN -->
+
+    <section class="mt-8 rounded-2xl border border-darktext/10 bg-white p-6 sm:p-8">
+
+        <div class="flex items-center gap-3">
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-lavender font-bold text-navy">
+                3
+            </span>
+
+            <div>
+                <p class="text-xs font-semibold uppercase tracking-wider text-darktext/50">
+                    Tahap 3 · Problem Based Learning
+                </p>
+
+                <h2 class="mt-1 font-heading text-xl font-bold text-navy">
+                    Saatnya Menyelidiki!
+                </h2>
+            </div>
+        </div>
+
+        <p class="mt-5 leading-relaxed text-darktext/80">
+            Setelah memilih misi, lakukan penyelidikan bersama kelompokmu untuk menemukan
+            jawaban dari permasalahan yang diberikan.
+        </p>
+
+        <div class="mt-5 rounded-xl bg-lavender/40 p-5">
+            <h3 class="font-semibold text-navy">
+                Langkah Penyelidikan
+            </h3>
+
+            <ol class="mt-3 list-decimal space-y-2 pl-5 text-sm leading-relaxed text-darktext/80">
+                <li>Pelajari kembali materi dan sumber bacaan yang tersedia.</li>
+                <li>Temukan informasi yang berkaitan dengan kasus kelompokmu.</li>
+                <li>Hubungkan informasi tersebut dengan konsep dinamika rotasi.</li>
+                <li>Lakukan analisis dan perhitungan jika diperlukan.</li>
+                <li>Susun kesimpulan berdasarkan hasil diskusi kelompok.</li>
+            </ol>
+        </div>
+
+        <div class="mt-5 rounded-xl border border-navy/15 p-5">
+            <h3 class="font-semibold text-navy">
+                Gunakan PhyBot sebagai Teman Diskusi
+            </h3>
+
+            <p class="mt-2 text-sm leading-relaxed text-darktext/70">
+                Kamu dapat bertanya kepada PhyBot jika mengalami kesulitan memahami
+                konsep atau rumus. Gunakan jawabannya sebagai petunjuk untuk berdiskusi,
+                bukan untuk langsung menyalin jawaban.
+            </p>
+
+            <a
+                href="chat.php"
+                class="mt-4 inline-flex rounded-full bg-navy px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue"
+            >
+                Tanya PhyBot
+            </a>
+        </div>
+
+        <form id="form-lkpd" method="POST" class="mt-6 <?php echo $dataLKPD ? '' : 'hidden'; ?> rounded-xl border border-navy/20 bg-lavender/20 p-5">
+
+    <input
+    type="hidden"
+    name="nomor_misi"
+    id="nomor-misi-terpilih"
+    value="<?php echo $dataLKPD['nomor_misi'] ?? ''; ?>"
+>
+
+    <h3 class="font-heading text-lg font-bold text-navy">
+        LKPD Penyelidikan Kelompok
+    </h3>
+
+    <p class="mt-2 text-sm text-darktext/70">
+        Isi LKPD berikut bersama anggota kelompokmu.
+    </p>
+
+    <div class="mt-5">
+        <label class="block text-sm font-semibold text-navy">
+            Nama Kelompok
+        </label>
+        <input
+            type="text"
+            id="nama-kelompok"
+             name="nama_kelompok"
+             value="<?php echo htmlspecialchars($dataLKPD['nama_kelompok'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
+            class="mt-2 w-full rounded-xl border border-darktext/15 bg-white px-4 py-3"
+            placeholder="Contoh: Kelompok 1"
+        >
+    </div>
+
+    <div class="mt-5">
+        <label class="block text-sm font-semibold text-navy">
+            1. Identifikasi Masalah
+        </label>
+        <textarea
+    id="jawaban-identifikasi"
+    name="jawaban_identifikasi"
+    rows="3"
+    class="mt-2 w-full rounded-xl border border-darktext/15 bg-white px-4 py-3"
+    placeholder="Apa masalah utama dalam kasus yang dipilih?"
+><?php echo htmlspecialchars($dataLKPD['jawaban_identifikasi'] ?? '', ENT_QUOTES, 'UTF-8'); ?></textarea>
+    </div>
+
+    <div class="mt-5">
+        <label class="block text-sm font-semibold text-navy">
+            2. Konsep Fisika
+        </label>
+        <textarea id="jawaban-konsep" rows="3"
+    name="jawaban_konsep"
+    class="mt-2 w-full rounded-xl border border-darktext/15 bg-white px-4 py-3"
+    placeholder="Konsep dinamika rotasi apa yang berkaitan dengan kasus ini?"><?php echo htmlspecialchars($dataLKPD['jawaban_konsep'] ?? '', ENT_QUOTES, 'UTF-8'); ?></textarea>
+    </div>
+
+    <div class="mt-5">
+        <label class="block text-sm font-semibold text-navy">
+            3. Hasil Analisis
+        </label>
+        <textarea id="jawaban-analisis" rows="5"
+    name="jawaban_analisis"
+    class="mt-2 w-full rounded-xl border border-darktext/15 bg-white px-4 py-3"
+    placeholder="Tuliskan hasil diskusi, penjelasan, dan perhitungan jika diperlukan."><?php echo htmlspecialchars($dataLKPD['jawaban_analisis'] ?? '', ENT_QUOTES, 'UTF-8'); ?></textarea>
+    </div>
+
+    <div class="mt-5">
+        <label class="block text-sm font-semibold text-navy">
+            4. Kesimpulan
+        </label>
+        <textarea id="jawaban-kesimpulan" rows="3"
+    name="jawaban_kesimpulan"
+    class="mt-2 w-full rounded-xl border border-darktext/15 bg-white px-4 py-3"
+    placeholder="Apa kesimpulan kelompokmu untuk menyelesaikan kasus tersebut?"><?php echo htmlspecialchars($dataLKPD['jawaban_kesimpulan'] ?? '', ENT_QUOTES, 'UTF-8'); ?></textarea>
+    </div>
+
+    <button
+        type="submit"
+        id="btn-simpan-lkpd"
+        class="mt-5 rounded-full bg-navy px-6 py-3 text-sm font-semibold text-white hover:bg-blue"
+    >
+        Simpan Hasil Penyelidikan
+    </button>
+
+</form>
+
+    </section>
+
+<?php endif; ?>
+
+    <!-- ==========================================
+         MATERI PDF
+    ========================================== -->
+
+    <section class="mt-6 rounded-2xl border border-darktext/10 bg-white p-6 sm:p-8">
+
+        <h2 class="font-heading text-xl font-bold text-navy">
+            Materi PDF
+        </h2>
+
+        <p class="mt-2 text-sm leading-relaxed text-darktext/70">
+            Gunakan bahan bacaan berikut untuk mempelajari materi lebih lanjut.
+        </p>
+
+        <?php if (!empty($submateri["materi_pdf"])): ?>
+
+            <div class="mt-5 overflow-hidden rounded-xl border border-darktext/10">
 
                 <iframe
-                    src="<?php echo htmlspecialchars($submateri["media"]); ?>"
-                    class="mt-4 h-[480px] w-full rounded-xl border border-darktext/15"
-                    title="Materi visual PDF"
+                    src="<?php echo htmlspecialchars($submateri["materi_pdf"]); ?>"
+                    class="h-[500px] w-full"
+                    title="Materi PDF"
                 ></iframe>
 
-            <?php elseif ($ekstensi === "mp4"): ?>
+            </div>
 
-                <video
-                    controls
-                    class="mt-4 w-full rounded-xl border border-darktext/15"
-                >
+            <a
+                href="<?php echo htmlspecialchars($submateri["materi_pdf"]); ?>"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="mt-4 inline-flex rounded-full bg-navy px-5 py-2.5 text-sm font-semibold text-warmwhite hover:bg-blue"
+            >
+                Buka PDF
+            </a>
 
-                    <source
-                        src="<?php echo htmlspecialchars($submateri["media"]); ?>"
-                        type="video/mp4"
-                    >
+        <?php else: ?>
 
-                    Browser kamu tidak mendukung pemutar video.
+            <div class="mt-5 flex items-center gap-4 rounded-xl border border-dashed border-darktext/15 bg-warmwhite p-5">
 
-                </video>
+                <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-lavender text-2xl">
+                    📄
+                </div>
 
-            <?php else: ?>
+                <div>
+                    <p class="font-semibold text-navy">
+                        Modul PDF belum tersedia
+                    </p>
 
-                <img
-                    src="<?php echo htmlspecialchars($submateri["media"]); ?>"
-                    alt="Materi visual"
-                    class="mt-4 w-full rounded-xl border border-darktext/15"
-                >
+                    <p class="mt-1 text-sm text-darktext/60">
+                        Bahan bacaan untuk submateri ini akan segera ditambahkan.
+                    </p>
+                </div>
 
-            <?php endif; ?>
+            </div>
 
+        <?php endif; ?>
+
+    </section>
+
+<?php else: ?>
+
+    <!-- MEDIA LAMA UNTUK VEKTOR -->
+
+    <?php if (!empty($submateri["video_pembelajaran"])): ?>
+
+        <section class="mt-8 rounded-2xl border border-darktext/10 bg-white p-6 sm:p-8">
+            <h2 class="font-heading text-lg font-bold text-navy">
+                Video Pembelajaran
+            </h2>
+
+            <video controls class="mt-4 w-full rounded-xl">
+                <source src="<?php echo htmlspecialchars($submateri["video_pembelajaran"]); ?>" type="video/mp4">
+                Browser kamu tidak mendukung pemutar video.
+            </video>
         </section>
 
     <?php endif; ?>
 
+    <?php if (!empty($submateri["materi_pdf"])): ?>
+
+        <section class="mt-8 rounded-2xl border border-darktext/10 bg-white p-6 sm:p-8">
+            <h2 class="font-heading text-lg font-bold text-navy">
+                Materi PDF
+            </h2>
+
+            <iframe
+                src="<?php echo htmlspecialchars($submateri["materi_pdf"]); ?>"
+                class="mt-4 h-[500px] w-full rounded-xl"
+                title="Materi PDF"
+            ></iframe>
+        </section>
+
+    <?php endif; ?>
+
+<?php endif; ?>
+
+<!-- ==========================================
+     MEDIA LAMA
+     TETAP DIPERTAHANKAN UNTUK VEKTOR
+========================================== -->
+
+<?php if (!empty($submateri["media"])): ?>
+
+    <section class="mt-8 rounded-2xl border border-darktext/10 bg-white p-6 sm:p-8">
+
+        <h2 class="font-heading text-lg font-bold text-navy">
+            Materi Visual
+        </h2>
+
+        <?php
+
+        $ekstensi = strtolower(
+            pathinfo(
+                $submateri["media"],
+                PATHINFO_EXTENSION
+            )
+        );
+
+        ?>
+
+        <?php if ($ekstensi === "pdf"): ?>
+
+            <iframe
+                src="<?php echo htmlspecialchars($submateri["media"]); ?>"
+                class="mt-4 h-[480px] w-full rounded-xl border border-darktext/15"
+                title="Materi visual PDF"
+            ></iframe>
+
+        <?php elseif ($ekstensi === "mp4"): ?>
+
+            <video
+                controls
+                class="mt-4 w-full rounded-xl border border-darktext/15"
+            >
+                <source
+                    src="<?php echo htmlspecialchars($submateri["media"]); ?>"
+                    type="video/mp4"
+                >
+
+                Browser kamu tidak mendukung pemutar video.
+            </video>
+
+        <?php else: ?>
+
+            <img
+                src="<?php echo htmlspecialchars($submateri["media"]); ?>"
+                alt="Materi visual"
+                class="mt-4 w-full rounded-xl border border-darktext/15"
+            >
+
+        <?php endif; ?>
+
+    </section>
+
+<?php endif; ?>
 
     <!-- NAVIGASI SUBMATERI -->
 
@@ -524,6 +1371,33 @@ require_once "includes/head.php";
 <script>
 
 document.addEventListener("DOMContentLoaded", function () {
+
+    // ======================================
+    // PILIH MISI PBL
+    // ======================================
+
+    var pilihanMisi = document.querySelectorAll('input[name="nomor_misi"]');
+    var formLKPD = document.getElementById("form-lkpd");
+
+    pilihanMisi.forEach(function(radio) {
+
+        radio.addEventListener("change", function() {
+
+            var nomorMisiTerpilih = document.getElementById("nomor-misi-terpilih");
+            
+            if (formLKPD) {
+                nomorMisiTerpilih.value = radio.value;
+                formLKPD.classList.remove("hidden");
+
+                formLKPD.scrollIntoView({
+                    behavior: "smooth",
+                    block: "start"
+                });
+            }
+
+        });
+
+    });
 
     // ======================================
     // PERTANYAAN PEMANTIK
