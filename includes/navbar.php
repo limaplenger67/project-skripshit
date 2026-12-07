@@ -24,8 +24,12 @@ $navItems = [
         "link" => "chat.php"
     ],
     [
-        "nama" => "Tentang Kami",
-        "link" => "index.php#tentang"
+        "nama" => "Referensi",
+        "link" => "referensi.php"
+    ],
+    [
+    "nama" => "Tentang Kami",
+    "link" => "tentang-kami.php"
     ]
 ];
 
