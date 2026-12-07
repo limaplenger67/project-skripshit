@@ -130,11 +130,233 @@ $pertanyaanPemantik = $pertanyaanPemantikMap[$id] ?? "";
 
 $isRotasi = ($submateri["materi_judul"] === "Dinamika Rotasi");
 
+// PBL hanya ditampilkan pada submateri setelah pengantar
+$tampilkanPBL = $isRotasi && $id !== 5;
+
+// ==========================================
+// SIMPAN JAWABAN AWAL TAHAP 1
+// ==========================================
+
+if (
+    $_SERVER["REQUEST_METHOD"] === "POST" &&
+    $isRotasi &&
+    isset($_POST["simpan_jawaban_awal"])
+) {
+    $siswaId = (int) $_SESSION["siswa_id"];
+    $jawabanAwal = trim($_POST["jawaban_awal"] ?? "");
+
+    if ($jawabanAwal === "") {
+        $_SESSION["flash"]["error"] = "Jawaban awal harus diisi.";
+    } else {
+        $stmtAwal = mysqli_prepare(
+            $conn,
+            "INSERT INTO jawaban_awal_rotasi
+             (siswa_id, submateri_id, jawaban_awal)
+             VALUES (?, ?, ?)
+             ON DUPLICATE KEY UPDATE
+             jawaban_awal = VALUES(jawaban_awal)"
+        );
+
+        mysqli_stmt_bind_param(
+            $stmtAwal,
+            "iis",
+            $siswaId,
+            $id,
+            $jawabanAwal
+        );
+
+        if (mysqli_stmt_execute($stmtAwal)) {
+            $_SESSION["flash"]["success"] = "Jawaban awal berhasil disimpan.";
+        } else {
+            $_SESSION["flash"]["error"] = "Jawaban awal gagal disimpan.";
+        }
+
+        mysqli_stmt_close($stmtAwal);
+    }
+
+    header("Location: submateri-detail.php?id=" . $id);
+    exit;
+}
+
 // ==========================================
 // SIMPAN HASIL PENYELIDIKAN PBL
 // ==========================================
 
-if ($_SERVER["REQUEST_METHOD"] === "POST" && $isRotasi) {
+if (
+    $_SERVER["REQUEST_METHOD"] === "POST" &&
+    $isRotasi &&
+    isset($_POST["simpan_evaluasi"])
+) {
+    $siswaId = (int) $_SESSION["siswa_id"];
+
+    $evaluasiSolusi = trim($_POST["evaluasi_solusi"] ?? "");
+    $evaluasiKonsep = trim($_POST["evaluasi_konsep"] ?? "");
+    $kendala = trim($_POST["kendala"] ?? "");
+    $refleksi = trim($_POST["refleksi"] ?? "");
+
+    if (
+        $evaluasiSolusi === "" ||
+        $evaluasiKonsep === "" ||
+        $kendala === "" ||
+        $refleksi === ""
+    ) {
+        $_SESSION["flash"]["error"] = "Semua pertanyaan evaluasi harus diisi.";
+    } else {
+        $stmtEvaluasi = mysqli_prepare(
+            $conn,
+            "INSERT INTO evaluasi_pbl_rotasi
+             (siswa_id, submateri_id, evaluasi_solusi, evaluasi_konsep, kendala, refleksi)
+             VALUES (?, ?, ?, ?, ?, ?)
+             ON DUPLICATE KEY UPDATE
+                evaluasi_solusi = VALUES(evaluasi_solusi),
+                evaluasi_konsep = VALUES(evaluasi_konsep),
+                kendala = VALUES(kendala),
+                refleksi = VALUES(refleksi)"
+        );
+
+        mysqli_stmt_bind_param(
+            $stmtEvaluasi,
+            "iissss",
+            $siswaId,
+            $id,
+            $evaluasiSolusi,
+            $evaluasiKonsep,
+            $kendala,
+            $refleksi
+        );
+
+        if (mysqli_stmt_execute($stmtEvaluasi)) {
+            $_SESSION["flash"]["success"] = "Evaluasi berhasil disimpan.";
+        } else {
+            $_SESSION["flash"]["error"] = "Evaluasi gagal disimpan.";
+        }
+
+        mysqli_stmt_close($stmtEvaluasi);
+    }
+
+    header("Location: submateri-detail.php?id=" . $id);
+    exit;
+}
+
+if (
+    $_SERVER["REQUEST_METHOD"] === "POST" &&
+    $isRotasi &&
+    !isset($_POST["simpan_presentasi"]) &&
+    !isset($_POST["simpan_evaluasi"])
+) {
+    $siswaId = (int) $_SESSION["siswa_id"];
+    $judulHasil = trim($_POST["judul_hasil"] ?? "");
+    $deskripsi = trim($_POST["deskripsi"] ?? "");
+
+    // Ambil nama kelompok dan nomor misi dari LKPD Tahap 3
+    $stmtLKPD = mysqli_prepare(
+        $conn,
+        "SELECT nama_kelompok, nomor_misi
+         FROM hasil_penyelidikan_rotasi
+         WHERE siswa_id = ? AND submateri_id = ?"
+    );
+
+    mysqli_stmt_bind_param($stmtLKPD, "ii", $siswaId, $id);
+    mysqli_stmt_execute($stmtLKPD);
+    $hasilLKPD = mysqli_stmt_get_result($stmtLKPD);
+    $dataLKPD = mysqli_fetch_assoc($hasilLKPD);
+    mysqli_stmt_close($stmtLKPD);
+
+    if (!$dataLKPD) {
+        $_SESSION["flash"]["error"] = "Selesaikan dan simpan LKPD Tahap 3 terlebih dahulu.";
+    } elseif ($judulHasil === "") {
+        $_SESSION["flash"]["error"] = "Judul hasil karya harus diisi.";
+    } elseif (
+        !isset($_FILES["file_hasil"]) ||
+        $_FILES["file_hasil"]["error"] !== UPLOAD_ERR_OK
+    ) {
+        $_SESSION["flash"]["error"] = "File hasil karya gagal diunggah.";
+    } elseif ($_FILES["file_hasil"]["size"] > 5 * 1024 * 1024) {
+        $_SESSION["flash"]["error"] = "Ukuran file maksimal 5 MB.";
+    } else {
+        $file = $_FILES["file_hasil"];
+        $ekstensi = strtolower(pathinfo($file["name"], PATHINFO_EXTENSION));
+
+        $tipeDiizinkan = [
+            "pdf" => "application/pdf",
+            "jpg" => "image/jpeg",
+            "jpeg" => "image/jpeg",
+            "png" => "image/png"
+        ];
+
+        $finfo = finfo_open(FILEINFO_MIME_TYPE);
+        $mime = finfo_file($finfo, $file["tmp_name"]);
+        finfo_close($finfo);
+
+        if (
+            !isset($tipeDiizinkan[$ekstensi]) ||
+            $mime !== $tipeDiizinkan[$ekstensi]
+        ) {
+            $_SESSION["flash"]["error"] = "Format file harus PDF, JPG, JPEG, atau PNG.";
+        } else {
+            $folderUpload = __DIR__ . "/uploads/hasil-presentasi-rotasi/";
+
+            if (!is_dir($folderUpload) || !is_writable($folderUpload)) {
+                $_SESSION["flash"]["error"] = "Folder penyimpanan file tidak tersedia.";
+            } else {
+                $namaFile = bin2hex(random_bytes(16)) . "." . $ekstensi;
+                $tujuanFile = $folderUpload . $namaFile;
+                $pathDatabase = "uploads/hasil-presentasi-rotasi/" . $namaFile;
+
+                if (move_uploaded_file($file["tmp_name"], $tujuanFile)) {
+                    $namaKelompok = $dataLKPD["nama_kelompok"];
+                    $nomorMisi = (int) $dataLKPD["nomor_misi"];
+
+                    $stmtSimpan = mysqli_prepare(
+                        $conn,
+                        "INSERT INTO hasil_presentasi_rotasi
+                        (siswa_id, submateri_id, nama_kelompok, nomor_misi,
+                         judul_hasil, deskripsi, file_hasil)
+                        VALUES (?, ?, ?, ?, ?, ?, ?)
+                        ON DUPLICATE KEY UPDATE
+                        nama_kelompok = VALUES(nama_kelompok),
+                        nomor_misi = VALUES(nomor_misi),
+                        judul_hasil = VALUES(judul_hasil),
+                        deskripsi = VALUES(deskripsi),
+                        file_hasil = VALUES(file_hasil)"
+                    );
+
+                    mysqli_stmt_bind_param(
+                        $stmtSimpan,
+                        "iisisss",
+                        $siswaId,
+                        $id,
+                        $namaKelompok,
+                        $nomorMisi,
+                        $judulHasil,
+                        $deskripsi,
+                        $pathDatabase
+                    );
+
+                    if (mysqli_stmt_execute($stmtSimpan)) {
+                        $_SESSION["flash"]["success"] = "Hasil karya berhasil diunggah.";
+                    } else {
+                        unlink($tujuanFile);
+                        $_SESSION["flash"]["error"] = "Hasil karya gagal disimpan.";
+                    }
+
+                    mysqli_stmt_close($stmtSimpan);
+                } else {
+                    $_SESSION["flash"]["error"] = "File gagal dipindahkan ke folder penyimpanan.";
+                }
+            }
+        }
+    }
+
+    header("Location: submateri-detail.php?id=" . $id);
+    exit;
+}
+
+if (
+    $_SERVER["REQUEST_METHOD"] === "POST" &&
+    $isRotasi &&
+    !isset($_POST["simpan_presentasi"])
+) {
 
     $siswaId = (int) $_SESSION["siswa_id"];
 
@@ -264,8 +486,68 @@ if ($isRotasi) {
     mysqli_stmt_close($stmtLKPD);
 }
 
+$dataPresentasi = null;
+
+if ($isRotasi) {
+    $stmtPresentasi = mysqli_prepare(
+        $conn,
+        "SELECT * FROM hasil_presentasi_rotasi
+         WHERE siswa_id = ? AND submateri_id = ?
+         LIMIT 1"
+    );
+
+    mysqli_stmt_bind_param($stmtPresentasi, "ii", $siswaId, $id);
+    mysqli_stmt_execute($stmtPresentasi);
+
+    $dataPresentasi = mysqli_fetch_assoc(
+        mysqli_stmt_get_result($stmtPresentasi)
+    );
+
+    mysqli_stmt_close($stmtPresentasi);
+}
+
+$dataEvaluasi = null;
+
+if ($isRotasi) {
+    $stmtEvaluasi = mysqli_prepare(
+        $conn,
+        "SELECT * FROM evaluasi_pbl_rotasi
+         WHERE siswa_id = ? AND submateri_id = ?
+         LIMIT 1"
+    );
+
+    mysqli_stmt_bind_param($stmtEvaluasi, "ii", $siswaId, $id);
+    mysqli_stmt_execute($stmtEvaluasi);
+
+    $dataEvaluasi = mysqli_fetch_assoc(
+        mysqli_stmt_get_result($stmtEvaluasi)
+    );
+
+    mysqli_stmt_close($stmtEvaluasi);
+}
+
+$dataJawabanAwal = null;
+
+if ($isRotasi) {
+    $stmtAwal = mysqli_prepare(
+        $conn,
+        "SELECT jawaban_awal FROM jawaban_awal_rotasi
+         WHERE siswa_id = ? AND submateri_id = ?
+         LIMIT 1"
+    );
+
+    mysqli_stmt_bind_param($stmtAwal, "ii", $siswaId, $id);
+    mysqli_stmt_execute($stmtAwal);
+
+    $dataJawabanAwal = mysqli_fetch_assoc(
+        mysqli_stmt_get_result($stmtAwal)
+    );
+
+    mysqli_stmt_close($stmtAwal);
+}
+
 $adaPemantik = !empty($pertanyaanPemantik) ||
-    ($isRotasi && $pemantikRotasi !== null);
+    ($tampilkanPBL && $pemantikRotasi !== null);
 
 $tahapPBL = [
     "Orientasi Masalah",
@@ -293,7 +575,7 @@ require_once "includes/head.php";
     </div>
 <?php endif; ?>
 
-<main class="mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:py-14">
+<main class="mx-auto <?php echo $id === 5 ? 'max-w-5xl' : 'max-w-3xl'; ?> px-4 py-10 sm:px-6 lg:py-14">
 
     <!-- BREADCRUMB -->
 
@@ -317,26 +599,44 @@ require_once "includes/head.php";
 
     <!-- JUDUL SUBMATERI -->
 
+    <?php if ($id === 5 && $isRotasi): ?>
+    <section class="mt-6 overflow-hidden rounded-3xl bg-navy p-7 text-white shadow-lg sm:p-10">
+        <span class="inline-flex rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white">
+            PENGANTAR MATERI · KELAS <?php echo htmlspecialchars($submateri["kelas"]); ?>
+        </span>
+
+        <h1 class="mt-5 max-w-3xl font-heading text-3xl font-bold leading-tight sm:text-4xl">
+            <?php echo htmlspecialchars($judul); ?>
+        </h1>
+
+        <p class="mt-4 max-w-2xl text-sm leading-7 text-white/85 sm:text-base">
+            Kenali prinsip gerak rotasi melalui berbagai contoh yang dapat kamu temukan dalam kehidupan sehari-hari.
+        </p>
+
+        <div class="mt-6 flex flex-wrap gap-2">
+            <span class="rounded-full bg-white/15 px-3 py-1.5 text-xs font-medium">Momen Gaya</span>
+            <span class="rounded-full bg-white/15 px-3 py-1.5 text-xs font-medium">Momen Inersia</span>
+            <span class="rounded-full bg-white/15 px-3 py-1.5 text-xs font-medium">Momentum Sudut</span>
+            <span class="rounded-full bg-white/15 px-3 py-1.5 text-xs font-medium">Energi Rotasi</span>
+            <span class="rounded-full bg-white/15 px-3 py-1.5 text-xs font-medium">Hukum Newton Rotasi</span>
+        </div>
+    </section>
+<?php else: ?>
     <div class="mt-5">
-
         <span class="inline-flex rounded-full bg-lavender px-3 py-1 text-xs font-semibold text-navy">
-
             Kelas <?php echo htmlspecialchars($submateri["kelas"]); ?>
             ·
             <?php echo htmlspecialchars($submateri["materi_judul"]); ?>
-
         </span>
 
         <h1 class="mt-3 font-heading text-2xl font-bold text-navy sm:text-3xl">
-
             <?php echo htmlspecialchars($judul); ?>
-
         </h1>
-
     </div>
+<?php endif; ?>
 
 
-<?php if ($isRotasi): ?>
+<?php if ($tampilkanPBL): ?>
 
     <!-- NAVIGASI TAHAP PBL -->
 
@@ -389,7 +689,7 @@ require_once "includes/head.php";
      ORIENTASI MASALAH PBL DAN PEMANTIK VEKTOR
 ========================================== -->
 
-<?php if ($isRotasi && $pemantikRotasi): ?>
+<?php if ($tampilkanPBL && $pemantikRotasi): ?>
 
     <section class="mt-8 overflow-hidden rounded-2xl border border-darktext/10 bg-white">
 
@@ -436,54 +736,58 @@ require_once "includes/head.php";
             </div>
 
             <div class="mt-6">
-            <div id="area-jawab">
+    <form method="POST" id="form-jawaban-awal">
+        <div id="area-jawab" class="<?php echo !empty($dataJawabanAwal) ? 'hidden' : ''; ?>">
+            <label for="jawaban-siswa" class="block text-sm font-semibold text-darktext/80">
+                Tuliskan pendapat awalmu:
+            </label>
 
-                <label for="jawaban-siswa" class="block text-sm font-semibold text-darktext/80">
-                    Tuliskan pendapat awalmu:
-                </label>
+            <textarea
+                id="jawaban-siswa"
+                name="jawaban_awal"
+                rows="4"
+                required
+                placeholder="Tuliskan jawabanmu berdasarkan pengamatan dan pemahaman awal..."
+                class="mt-2 w-full rounded-xl border border-darktext/15 bg-warmwhite px-4 py-3 leading-relaxed text-darktext focus:border-navy focus:outline-none"
+            ><?php echo htmlspecialchars($dataJawabanAwal['jawaban_awal'] ?? '', ENT_QUOTES, 'UTF-8'); ?></textarea>
 
-                <textarea
-                    id="jawaban-siswa"
-                    rows="4"
-                    placeholder="Tuliskan jawabanmu berdasarkan pengamatan dan pemahaman awal..."
-                    class="mt-2 w-full rounded-xl border border-darktext/15 bg-warmwhite px-4 py-3 leading-relaxed text-darktext focus:border-navy focus:outline-none"
-                ></textarea>
+            <p id="error-pemantik" class="mt-2 hidden text-sm font-semibold text-red-600">
+                Silakan isi jawabanmu terlebih dahulu.
+            </p>
 
-                <p id="error-pemantik" class="mt-2 hidden text-sm font-semibold text-red-600">
-                    Silakan isi jawabanmu terlebih dahulu.
-                </p>
+            <button
+                type="submit"
+                name="simpan_jawaban_awal"
+                value="1"
+                class="mt-4 rounded-full bg-navy px-6 py-2.5 text-sm font-semibold text-warmwhite transition-colors hover:bg-blue"
+            >
+                <?php echo !empty($dataJawabanAwal) ? 'Perbarui Jawaban' : 'Simpan Jawaban'; ?>
+            </button>
+        </div>
+    </form>
+</div>
 
-            </div>
+<div id="hasil-jawaban" class="mt-5 <?php echo !empty($dataJawabanAwal) ? '' : 'hidden'; ?> rounded-xl border border-darktext/10 bg-lavender/40 p-4">
+    <p class="text-sm font-semibold text-navy">Jawaban awalmu:</p>
 
-                <button
-                    type="button"
-                    id="btn-kirim-jawaban"
-                    class="mt-4 rounded-full bg-navy px-6 py-2.5 text-sm font-semibold text-warmwhite transition-colors hover:bg-blue"
-                >
-                    Simpan Jawaban
-                </button>
+    <p id="isi-jawaban" class="mt-2 whitespace-pre-line leading-relaxed text-darktext/90"><?php echo htmlspecialchars($dataJawabanAwal['jawaban_awal'] ?? '', ENT_QUOTES, 'UTF-8'); ?></p>
 
-            </div>
+    <p class="mt-3 text-xs italic text-darktext/60">
+        Simpan pemikiran awalmu dan bandingkan kembali setelah mempelajari materi.
+    </p>
 
-            <div id="hasil-jawaban" class="mt-5 hidden rounded-xl border border-darktext/10 bg-lavender/40 p-4">
-
-                <p class="text-sm font-semibold text-navy">
-                    Jawaban awalmu:
-                </p>
-
-                <p id="isi-jawaban" class="mt-2 whitespace-pre-line leading-relaxed text-darktext/90"></p>
-
-                <p class="mt-3 text-xs italic text-darktext/60">
-                    Simpan pemikiran awalmu dan bandingkan kembali setelah mempelajari materi.
-                </p>
-
-            </div>
+    <?php if (!empty($dataJawabanAwal)): ?>
+        <button type="button" id="btn-edit-jawaban-awal" class="mt-3 text-sm font-semibold text-navy underline">
+            Ubah Jawaban
+        </button>
+    <?php endif; ?>
+</div>
 
         </div>
 
     </section>
 
-<?php elseif ($adaPemantik): ?>
+<?php elseif (!$isRotasi && $adaPemantik): ?>
 
     <!-- PERTANYAAN PEMANTIK VEKTOR -->
 
@@ -553,9 +857,9 @@ require_once "includes/head.php";
 <article
     id="pembahasan-materi"
     class="mt-8 overflow-hidden rounded-2xl border border-darktext/10 bg-white"
-    <?php if ($adaPemantik): ?>
-        style="display:none;"
-    <?php endif; ?>
+    <?php if ($adaPemantik && empty($dataJawabanAwal)): ?>
+    style="display:none;"
+<?php endif; ?>
 >
 
     <!-- HEADER MATERI -->
@@ -573,8 +877,10 @@ require_once "includes/head.php";
             </h2>
 
             <p class="mt-2 text-sm leading-relaxed text-darktext/70">
-                Pelajari penjelasan berikut untuk memahami permasalahan yang telah kamu amati sebelumnya.
-            </p>
+    <?php echo $id === 5
+        ? "Pelajari pengantar dinamika rotasi dan kenali konsep-konsep dasar yang digunakan untuk menjelaskan berbagai peristiwa berputar dalam kehidupan sehari-hari."
+        : "Pelajari penjelasan berikut untuk memahami permasalahan yang telah kamu amati sebelumnya."; ?>
+</p>
 
         <?php else: ?>
 
@@ -752,8 +1058,10 @@ require_once "includes/head.php";
             </h2>
 
             <p class="mt-2 text-sm leading-relaxed text-darktext/70">
-                Simak video berikut untuk membantu memahami konsep dinamika rotasi.
-            </p>
+    <?php echo $id === 5
+        ? "Amati video berikut untuk mengenal contoh gerak rotasi yang sering dijumpai dalam kehidupan sehari-hari."
+        : "Simak video berikut untuk membantu memahami konsep dinamika rotasi."; ?>
+</p>
         </div>
 
         <?php if (!empty($submateri["video_pembelajaran"])): ?>
@@ -786,7 +1094,7 @@ require_once "includes/head.php";
             }
             ?>
 
-            <div class="mt-5 aspect-video overflow-hidden rounded-xl bg-darktext/5">
+            <div class="mt-5 <?php echo $id === 5 ? 'mx-auto max-w-3xl' : ''; ?> aspect-video overflow-hidden rounded-xl bg-darktext/5">
                 <?php if (!empty($videoId) && (
                     strpos($urlVideo, "youtube.com") !== false ||
                     strpos($urlVideo, "youtu.be") !== false
@@ -811,7 +1119,7 @@ require_once "includes/head.php";
 
         <?php else: ?>
 
-            <div class="mt-5 flex aspect-video flex-col items-center justify-center rounded-xl border-2 border-dashed border-darktext/15 bg-warmwhite p-6 text-center">
+            <div class="mt-5 mx-auto <?php echo $id === 5 ? 'max-w-3xl' : ''; ?> flex aspect-video flex-col items-center justify-center rounded-xl border-2 border-dashed border-darktext/15 bg-warmwhite p-6 text-center">
 
                 <div class="flex h-14 w-14 items-center justify-center rounded-full bg-lavender text-2xl">
                     ▶
@@ -831,7 +1139,7 @@ require_once "includes/head.php";
 
         </section>
 
-<?php if ($isRotasi): ?>
+<?php if ($tampilkanPBL): ?>
 
     <!-- TAHAP 2: MENGORGANISASI PESERTA DIDIK -->
 
@@ -981,7 +1289,7 @@ require_once "includes/head.php";
 
 <?php endif; ?>
 
-<?php if ($isRotasi): ?>
+<?php if ($tampilkanPBL): ?>
 
     <!-- TAHAP 3: MEMBIMBING PENYELIDIKAN -->
 
@@ -1129,6 +1437,212 @@ require_once "includes/head.php";
 
 <?php endif; ?>
 
+<?php if ($tampilkanPBL): ?>
+
+    <!-- TAHAP 4: MENGEMBANGKAN DAN MENYAJIKAN HASIL -->
+
+    <section class="mt-8 rounded-2xl border border-darktext/10 bg-white p-6 sm:p-8">
+
+        <div class="flex items-center gap-3">
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-lavender font-bold text-navy">
+                4
+            </span>
+
+            <div>
+                <p class="text-xs font-semibold uppercase tracking-wider text-darktext/50">
+                    Tahap 4 · Problem Based Learning
+                </p>
+
+                <h2 class="mt-1 font-heading text-xl font-bold text-navy">
+                    Saatnya Menyajikan Hasil!
+                </h2>
+            </div>
+        </div>
+
+        <p class="mt-5 leading-relaxed text-darktext/80">
+            Setelah menyelesaikan penyelidikan, susun hasil diskusi kelompokmu
+            menjadi poster atau infografis. Pastikan hasil karya memuat penjelasan
+            masalah, konsep dinamika rotasi yang digunakan, serta kesimpulan kelompok.
+        </p>
+
+        <div class="mt-5 rounded-xl bg-lavender/40 p-5">
+            <h3 class="font-semibold text-navy">Panduan Membuat Hasil Karya</h3>
+
+            <ol class="mt-3 list-decimal space-y-2 pl-5 text-sm leading-relaxed text-darktext/80">
+                <li>Gunakan hasil penyelidikan pada Tahap 3.</li>
+                <li>Jelaskan permasalahan yang dibahas kelompok.</li>
+                <li>Hubungkan permasalahan dengan konsep dinamika rotasi.</li>
+                <li>Sertakan rumus atau perhitungan jika diperlukan.</li>
+                <li>Tuliskan kesimpulan dengan bahasa yang jelas.</li>
+            </ol>
+        </div>
+
+        <div class="mt-5 rounded-xl border border-navy/15 p-5">
+            <h3 class="font-semibold text-navy">Kumpulkan Hasil Karya Kelompok</h3>
+
+            <p class="mt-2 text-sm leading-relaxed text-darktext/70">
+                Unggah poster atau infografis kelompok dalam format PDF, JPG, atau PNG.
+            </p>
+
+            <form id="form-presentasi" method="POST" enctype="multipart/form-data" class="mt-5 space-y-4">
+
+                <div>
+                    <label class="text-sm font-semibold text-darktext">
+                        Judul Hasil Karya
+                    </label>
+                    <input
+                        type="text"
+                        name="judul_hasil"
+                        value="<?php echo htmlspecialchars($dataPresentasi['judul_hasil'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
+                        required
+                        maxlength="150"
+                        class="mt-2 w-full rounded-xl border border-darktext/15 bg-white px-4 py-3"
+                        placeholder="Masukkan judul poster atau infografis"
+                    >
+                </div>
+
+                <div>
+                    <label class="text-sm font-semibold text-darktext">
+                        Deskripsi Hasil Karya
+                    </label>
+                    <textarea
+    name="deskripsi"
+    rows="3"
+    class="mt-2 w-full rounded-xl border border-darktext/15 bg-white px-4 py-3"
+    placeholder="Tuliskan ringkasan hasil penyelidikan kelompok"
+><?php echo htmlspecialchars($dataPresentasi['deskripsi'] ?? '', ENT_QUOTES, 'UTF-8'); ?></textarea>
+                </div>
+
+                <div>
+                    <label class="text-sm font-semibold text-darktext">
+                        File Poster atau Infografis
+                    </label>
+                    <input
+                        type="file"
+                        name="file_hasil"
+                        accept=".pdf,.jpg,.jpeg,.png"
+                        required
+                        class="mt-2 block w-full rounded-xl border border-darktext/15 bg-white p-3 text-sm"
+                    >
+                    <?php if (!empty($dataPresentasi["file_hasil"])): ?>
+    <p class="mt-2 text-sm">
+        File tersimpan:
+        <a
+            href="<?php echo htmlspecialchars($dataPresentasi["file_hasil"], ENT_QUOTES, 'UTF-8'); ?>"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-blue underline"
+        >
+            Lihat hasil karya
+        </a>
+    </p>
+<?php endif; ?>
+                    <p class="mt-2 text-xs text-darktext/50">
+                        Format PDF, JPG, atau PNG.
+                    </p>
+                </div>
+
+                <button
+                    type="submit"
+                    name="simpan_presentasi"
+                    value="1"
+                    class="rounded-full bg-navy px-6 py-3 text-sm font-semibold text-white hover:bg-blue"
+                >
+                    Unggah Hasil Karya
+                </button>
+
+            </form>
+        </div>
+
+    </section>
+
+<?php endif; ?>
+
+<?php if ($tampilkanPBL): ?>
+    <section class="mt-8 rounded-2xl border border-darktext/10 bg-white p-6">
+        <div class="mb-5">
+            <span class="text-sm font-semibold text-primary">
+                TAHAP 5
+            </span>
+            <h2 class="mt-2 text-xl font-bold text-darktext">
+                Menganalisis dan Mengevaluasi
+            </h2>
+            <p class="mt-2 text-darktext/70">
+                Setelah menyelesaikan penyelidikan dan menyajikan hasil,
+                sekarang saatnya mengevaluasi proses pemecahan masalah
+                yang telah dilakukan kelompokmu.
+            </p>
+        </div>
+
+        <form method="POST" class="space-y-5">
+            <div>
+                <label class="font-semibold text-darktext">
+                    1. Apakah solusi yang dibuat kelompokmu sudah menjawab
+                    permasalahan pada misi? Jelaskan alasanmu.
+                </label>
+                <textarea
+                    name="evaluasi_solusi"
+                    rows="3"
+                    required
+                    class="mt-2 w-full rounded-xl border border-darktext/15 bg-white px-4 py-3"
+                    placeholder="Tuliskan hasil evaluasi solusi kelompok..."
+                ><?php echo htmlspecialchars($dataEvaluasi['evaluasi_solusi'] ?? '', ENT_QUOTES, 'UTF-8'); ?></textarea>
+            </div>
+
+            <div>
+                <label class="font-semibold text-darktext">
+                    2. Apakah konsep dinamika rotasi yang digunakan sudah
+                    tepat untuk menjelaskan permasalahan? Jelaskan.
+                </label>
+                <textarea
+                    name="evaluasi_konsep"
+                    rows="3"
+                    required
+                    class="mt-2 w-full rounded-xl border border-darktext/15 bg-white px-4 py-3"
+                    placeholder="Tuliskan evaluasi konsep yang digunakan..."
+                ><?php echo htmlspecialchars($dataEvaluasi['evaluasi_konsep'] ?? '', ENT_QUOTES, 'UTF-8'); ?></textarea>
+            </div>
+
+            <div>
+                <label class="font-semibold text-darktext">
+                    3. Apa kesulitan yang dialami kelompok selama proses
+                    penyelidikan dan bagaimana cara mengatasinya?
+                </label>
+                <textarea
+                    name="kendala"
+                    rows="3"
+                    required
+                    class="mt-2 w-full rounded-xl border border-darktext/15 bg-white px-4 py-3"
+                    placeholder="Tuliskan kesulitan dan cara mengatasinya..."
+                ><?php echo htmlspecialchars($dataEvaluasi['kendala'] ?? '', ENT_QUOTES, 'UTF-8'); ?></textarea>
+            </div>
+
+            <div>
+                <label class="font-semibold text-darktext">
+                    4. Apa hal penting yang kamu pelajari dari kegiatan
+                    pemecahan masalah ini?
+                </label>
+                <textarea
+                    name="refleksi"
+                    rows="3"
+                    required
+                    class="mt-2 w-full rounded-xl border border-darktext/15 bg-white px-4 py-3"
+                    placeholder="Tuliskan refleksi pembelajaranmu..."
+                ><?php echo htmlspecialchars($dataEvaluasi['refleksi'] ?? '', ENT_QUOTES, 'UTF-8'); ?></textarea>
+            </div>
+
+            <button
+                type="submit"
+                name="simpan_evaluasi"
+                value="1"
+                class="rounded-full bg-navy px-6 py-3 text-sm font-semibold text-warmwhite hover:bg-blue"
+            >
+                Simpan Evaluasi
+            </button>
+        </form>
+    </section>
+<?php endif; ?>
+
     <!-- ==========================================
          MATERI PDF
     ========================================== -->
@@ -1140,12 +1654,14 @@ require_once "includes/head.php";
         </h2>
 
         <p class="mt-2 text-sm leading-relaxed text-darktext/70">
-            Gunakan bahan bacaan berikut untuk mempelajari materi lebih lanjut.
-        </p>
+    <?php echo $id === 5
+        ? "Baca materi berikut untuk mengenal konsep dasar dinamika rotasi sebelum mempelajari setiap submateri."
+        : "Gunakan bahan bacaan berikut untuk mempelajari materi lebih lanjut."; ?>
+</p>
 
         <?php if (!empty($submateri["materi_pdf"])): ?>
 
-            <div class="mt-5 overflow-hidden rounded-xl border border-darktext/10">
+            <div class="mt-5 mx-auto <?php echo $id === 5 ? 'max-w-3xl' : ''; ?> overflow-hidden rounded-xl border border-darktext/10">
 
                 <iframe
                     src="<?php echo htmlspecialchars($submateri["materi_pdf"]); ?>"
@@ -1462,6 +1978,24 @@ document.addEventListener("DOMContentLoaded", function () {
 
     }
 
+// ======================================
+// UBAH JAWABAN AWAL DINAMIKA ROTASI
+// ======================================
+
+var btnEditJawabanAwal = document.getElementById("btn-edit-jawaban-awal");
+
+if (btnEditJawabanAwal) {
+
+    btnEditJawabanAwal.addEventListener("click", function() {
+
+        areaJawab.classList.remove("hidden");
+        hasil.classList.add("hidden");
+
+        textarea.focus();
+
+    });
+
+}
 
     // ======================================
     // FITUR SUARA
