@@ -1,3 +1,4 @@
+
 <?php
 $pageTitle = "Detail Materi";
 
@@ -221,6 +222,16 @@ $daftarLatihanRotasi = [
     ]
 ];
 
+// Warna kartu latihan Dinamika Rotasi
+$warnaBagian = [
+    "A"    => "#3F7FD9",
+    "B"    => "#10B981",
+    "C"    => "#F59E0B",
+    "D"    => "#EC4899",
+    "E"    => "#EF4444",
+    "ESAI" => "#8B5CF6"
+];
+
 // Informasi bab Vektor
 $namaBab = [
     "A" => "Konsep Vektor",
@@ -240,53 +251,239 @@ require_once "includes/head.php";
 <main>
 
     <!-- HEADER MATERI -->
-    <section class="border-b border-darktext/10 bg-white">
-        <div class="mx-auto grid max-w-6xl items-center gap-8 px-4 py-10 sm:px-6 lg:grid-cols-2 lg:py-14">
-            <div>
-                <div class="flex flex-wrap items-center gap-2">
-                    <span class="rounded-full bg-lavender px-3 py-1 text-xs font-semibold text-navy">
-                        Kelas <?php echo e($materi["kelas"]); ?>
-                    </span>
 
-                    <span class="rounded-full bg-lightblue px-3 py-1 text-xs font-semibold text-navy">
-                        <?php echo count($submateriRows); ?> Submateri
-                    </span>
+    <?php if ($isRotasi): ?>
+        <section class="relative isolate min-h-[440px] overflow-hidden bg-navy sm:min-h-[500px]">
 
-                    <span class="rounded-full bg-softyellow/40 px-3 py-1 text-xs font-semibold text-darktext">
-                        <?php echo $jumlahSoal; ?> Soal Latihan
-                    </span>
+            <!-- GAMBAR LATAR BANNER -->
+            <img
+                src="assets/images/rotasi-hero.jpg"
+                alt=""
+                aria-hidden="true"
+                class="absolute inset-0 -z-20 h-full w-full object-cover object-[center_35%]"
+            >
+
+            <!-- LAPISAN AGAR TEKS TERBACA -->
+            <div class="absolute inset-0 -z-10 bg-gradient-to-r from-navy/95 via-navy/75 to-navy/10"></div>
+
+            <div class="mx-auto flex min-h-[440px] max-w-6xl items-center px-4 py-12 sm:min-h-[500px] sm:px-6">
+                <div class="max-w-2xl">
+
+                    <div class="flex flex-wrap gap-2">
+                        <span class="rounded-full border border-white/20 bg-white/15 px-4 py-2 text-xs font-semibold text-white">
+                            Kelas <?php echo e($materi["kelas"]); ?>
+                        </span>
+
+                        <span class="rounded-full border border-white/20 bg-white/15 px-4 py-2 text-xs font-semibold text-white">
+                            <?php echo count($submateriRows); ?> Submateri
+                        </span>
+
+                        <span class="rounded-full border border-white/20 bg-white/15 px-4 py-2 text-xs font-semibold text-white">
+                            <?php echo $jumlahSoal; ?> Soal Latihan
+                        </span>
+                    </div>
+
+                    <p class="mt-8 text-xs font-bold uppercase tracking-[0.25em] text-lightblue sm:text-sm">
+                        Pembelajaran Fisika Kelas XI
+                    </p>
+
+                    <h1 class="mt-3 font-heading text-4xl font-extrabold leading-tight text-white sm:text-6xl">
+                        Dinamika <span class="text-softyellow">Rotasi</span>
+                    </h1>
+
+                    <p class="mt-5 max-w-xl text-base leading-relaxed text-white/90 sm:text-lg">
+                        Pelajari torsi, momen inersia, momentum sudut, dan penerapannya dalam kehidupan sehari-hari.
+                    </p>
+
+                </div>
+            </div>
+        </section>
+
+    <?php else: ?>
+        <section class="border-b border-darktext/10 bg-white">
+            <div class="mx-auto grid max-w-6xl items-center gap-8 px-4 py-10 sm:px-6 lg:grid-cols-2 lg:py-14">
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="rounded-full bg-lavender px-3 py-1 text-xs font-semibold text-navy">
+                            Kelas <?php echo e($materi["kelas"]); ?>
+                        </span>
+
+                        <span class="rounded-full bg-lightblue px-3 py-1 text-xs font-semibold text-navy">
+                            <?php echo count($submateriRows); ?> Submateri
+                        </span>
+
+                        <span class="rounded-full bg-softyellow/40 px-3 py-1 text-xs font-semibold text-darktext">
+                            <?php echo $jumlahSoal; ?> Soal Latihan
+                        </span>
+                    </div>
+
+                    <h1 class="mt-4 font-heading text-3xl font-bold text-navy sm:text-4xl">
+                        <?php echo e($materi["judul"]); ?>
+                    </h1>
+
+                    <p class="mt-3 max-w-lg text-sm leading-relaxed text-darktext/80 sm:text-base">
+                        <?php echo e($materi["deskripsi"]); ?>
+                    </p>
+
+                    <p class="mt-4 text-sm text-darktext/60">
+                        Pelajari submateri secara berurutan dari atas ke bawah supaya pemahamanmu berkembang secara bertahap.
+                    </p>
                 </div>
 
-                <h1 class="mt-4 font-heading text-3xl font-bold text-navy sm:text-4xl">
-                    <?php echo e($materi["judul"]); ?>
-                </h1>
-
-                <p class="mt-3 max-w-lg text-sm leading-relaxed text-darktext/80 sm:text-base">
-                    <?php echo e($materi["deskripsi"]); ?>
-                </p>
-
-                <p class="mt-4 text-sm text-darktext/60">
-                    Pelajari submateri secara berurutan dari atas ke bawah supaya pemahamanmu berkembang secara bertahap.
-                </p>
-            </div>
-
-            <div class="flex justify-center lg:justify-end">
-                <?php if ($isVektor): ?>
+                <div class="flex justify-center lg:justify-end">
                     <img
                         src="assets/images/vektor-illustration.png"
                         alt="Ilustrasi materi Vektor"
                         class="h-52 w-full max-w-md rounded-2xl object-contain sm:h-64"
                     >
-                <?php else: ?>
-                    <img
-                        src="assets/images/rotasi-illustration.png"
-                        alt="Ilustrasi materi Dinamika Rotasi"
-                        class="h-52 w-full max-w-md rounded-2xl object-contain sm:h-64"
-                    >
-                <?php endif; ?>
+                </div>
             </div>
-        </div>
-    </section>
+        </section>
+    <?php endif; ?>
+
+    <?php if ($isRotasi): ?>
+
+        <!-- CAPAIAN DAN TUJUAN PEMBELAJARAN -->
+        <section class="bg-warmwhite py-8 sm:py-10">
+            <div class="mx-auto max-w-6xl px-4 sm:px-6">
+
+                <div class="mb-6">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-blue">
+                        Arah Pembelajaran
+                    </span>
+
+                    <h2 class="mt-2 font-heading text-2xl font-bold text-navy">
+                        Capaian dan Tujuan Pembelajaran
+                    </h2>
+
+                    <p class="mt-2 max-w-2xl text-sm leading-relaxed text-darktext/65">
+                        Kenali kompetensi yang akan dicapai sebelum mempelajari
+                        materi Dinamika Rotasi.
+                    </p>
+                </div>
+
+                <!-- CAPAIAN PEMBELAJARAN -->
+                <div class="reveal rounded-2xl border border-darktext/10 bg-white p-6 shadow-sm sm:p-7">
+
+                    <div class="flex items-center gap-3">
+                        <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-lavender text-navy">
+                            <span class="font-heading text-lg font-bold">CP</span>
+                        </div>
+
+                        <div>
+                            <h3 class="font-heading text-lg font-bold text-navy">
+                                Capaian Pembelajaran
+                            </h3>
+
+                            <p class="text-xs text-darktext/55">
+                                Fase F · Elemen Pemahaman Fisika
+                            </p>
+                        </div>
+                    </div>
+
+                    <p class="mt-5 text-sm leading-7 text-darktext/75">
+                        Pada akhir Fase F, murid mampu
+                        <strong class="text-navy">menganalisis hubungan gerak dan gaya</strong>
+                        serta pemanfaatannya untuk menjelaskan fenomena alam, desain,
+                        atau rekayasa struktur; membuat karya yang menunjukkan
+                        penerapan hukum fluida dalam kehidupan sehari-hari;
+                        menganalisis konsep kalor dan termodinamika serta
+                        penerapannya untuk mengidentifikasi fenomena perubahan iklim;
+                        menganalisis gejala gelombang dan penerapannya dalam
+                        kehidupan sehari-hari; mengevaluasi rangkaian listrik;
+                        menganalisis fenomena elektromagnetik; menganalisis teori
+                        dasar fisika modern dan pengaruhnya terhadap perkembangan
+                        teknologi; serta menerapkan teori dasar digital dalam
+                        kehidupan sehari-hari.
+                    </p>
+
+                </div>
+
+                <!-- TUJUAN PEMBELAJARAN -->
+                <div class="reveal mt-5 rounded-2xl border border-darktext/10 bg-white p-6 shadow-sm sm:p-7">
+
+                    <div class="flex items-center gap-3">
+                        <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-lightblue text-navy">
+                            <span class="font-heading text-lg font-bold">TP</span>
+                        </div>
+
+                        <div>
+                            <h3 class="font-heading text-lg font-bold text-navy">
+                                Tujuan Pembelajaran
+                            </h3>
+
+                            <p class="text-xs text-darktext/55">
+                                Kompetensi yang diharapkan dicapai peserta didik
+                            </p>
+                        </div>
+                    </div>
+
+                    <p class="mt-5 text-sm leading-relaxed text-darktext/70">
+                        Setelah mengikuti pembelajaran, peserta didik diharapkan mampu:
+                    </p>
+
+                    <div class="mt-4 space-y-3">
+
+                        <div class="flex gap-4 rounded-xl bg-warmwhite p-4">
+                            <span class="font-heading font-bold text-navy">01</span>
+                            <p class="text-sm leading-6 text-darktext/80">
+                                Melalui pengamatan permasalahan dan kegiatan penyelidikan,
+                                peserta didik kelas XI mampu menganalisis hubungan besar
+                                gaya, panjang lengan gaya, dan sudut antara gaya dengan
+                                lengan gaya terhadap besar momen gaya serta momen kopel
+                                dengan tepat.
+                            </p>
+                        </div>
+
+                        <div class="flex gap-4 rounded-xl bg-warmwhite p-4">
+                            <span class="font-heading font-bold text-navy">02</span>
+                            <p class="text-sm leading-6 text-darktext/80">
+                                Melalui pengamatan permasalahan dan kegiatan penyelidikan,
+                                peserta didik kelas XI mampu menganalisis pengaruh
+                                distribusi massa dan jarak massa terhadap poros rotasi
+                                terhadap besar momen inersia dengan tepat.
+                            </p>
+                        </div>
+
+                        <div class="flex gap-4 rounded-xl bg-warmwhite p-4">
+                            <span class="font-heading font-bold text-navy">03</span>
+                            <p class="text-sm leading-6 text-darktext/80">
+                                Melalui pengamatan fenomena gerak rotasi dan kegiatan
+                                penyelidikan, peserta didik kelas XI mampu menganalisis
+                                hubungan momentum sudut dengan kecepatan sudut dan
+                                momen inersia serta penerapan hukum kekekalan momentum
+                                sudut dengan tepat.
+                            </p>
+                        </div>
+
+                        <div class="flex gap-4 rounded-xl bg-warmwhite p-4">
+                            <span class="font-heading font-bold text-navy">04</span>
+                            <p class="text-sm leading-6 text-darktext/80">
+                                Melalui pengamatan permasalahan dan kegiatan penyelidikan,
+                                peserta didik kelas XI mampu menganalisis hubungan usaha,
+                                energi kinetik, dan daya pada gerak rotasi serta
+                                menyelesaikan permasalahan terkait dengan tepat.
+                            </p>
+                        </div>
+
+                        <div class="flex gap-4 rounded-xl bg-warmwhite p-4">
+                            <span class="font-heading font-bold text-navy">05</span>
+                            <p class="text-sm leading-6 text-darktext/80">
+                                Melalui pengamatan permasalahan dan kegiatan penyelidikan,
+                                peserta didik kelas XI mampu menganalisis hubungan momen
+                                gaya, momen inersia, dan percepatan sudut berdasarkan
+                                Hukum II Newton pada gerak rotasi serta menyelesaikan
+                                permasalahan terkait dengan tepat.
+                            </p>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+    <?php endif; ?>
 
     <!-- DAFTAR SUBMATERI -->
     <section class="py-9 sm:py-12">
@@ -315,7 +512,11 @@ require_once "includes/head.php";
                             <h3 class="mt-3 font-heading text-xs font-bold uppercase tracking-wide text-blue sm:text-sm">
                                 Bagian <?php echo e($babAktif); ?>
                                 ·
-                                <?php echo e($namaBab[$babAktif] ?? "Bagian " . $babAktif); ?>
+                                <?php echo e(
+                                    $isRotasi
+                                        ? ($daftarLatihanRotasi[$babAktif]["judul"] ?? "Bagian " . $babAktif)
+                                        : ($namaBab[$babAktif] ?? "Bagian " . $babAktif)
+                                ); ?>
                             </h3>
                         <?php endif; ?>
 
@@ -533,33 +734,26 @@ require_once "includes/head.php";
                     </div>
 
                     <!-- KARTU LATIHAN DINAMIKA ROTASI -->
-                    <div class="grid gap-3 sm:grid-cols-2">
+                    <div class="grid gap-3 sm:grid-cols-2 stagger">
                         <?php foreach ($daftarLatihanRotasi as $kode => $latihan): ?>
                             <?php
                             $adaSoal = $jumlahBagian[$kode] > 0;
 
-                            $kelasBorder = ($kode === "ESAI")
-                                ? "border-purple-100"
-                                : "border-blue-100";
+                            $ikon = ($kode === "ESAI") ? "✎" : $kode;
 
-                            $kelasLabel = ($kode === "ESAI")
-                                ? "text-purple-600"
-                                : "text-blue";
-
-                            $kelasIkon = ($kode === "ESAI")
-                                ? "bg-lavender"
-                                : "bg-lightblue";
-
-                            $ikon = ($kode === "ESAI") ? "E" : $kode;
+                            $warna = $warnaBagian[$kode] ?? "#3F7FD9";
 
                             $urlLatihan = "latihan-rotasi.php?bagian="
                                 . urlencode($kode);
                             ?>
 
-                            <article class="rounded-2xl border <?php echo $kelasBorder; ?> bg-white p-4 shadow-sm">
+                            <article
+                                class="card-hover reveal rounded-2xl border border-darktext/10 bg-white p-5 shadow-sm"
+                                style="border-top: 3px solid <?php echo $warna; ?>;"
+                            >
                                 <div class="flex items-start justify-between gap-3">
                                     <div>
-                                        <span class="text-xs font-semibold uppercase tracking-wide <?php echo $kelasLabel; ?>">
+                                        <span class="text-xs font-semibold uppercase tracking-wide" style="color: <?php echo $warna; ?>;">
                                             <?php echo e($latihan["label"]); ?>
                                         </span>
 
@@ -568,7 +762,10 @@ require_once "includes/head.php";
                                         </h3>
                                     </div>
 
-                                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl <?php echo $kelasIkon; ?> font-heading font-bold text-navy">
+                                    <span
+                                        class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl font-heading font-bold text-white"
+                                        style="background: <?php echo $warna; ?>; box-shadow: 0 4px 12px -4px <?php echo $warna; ?>66;"
+                                    >
                                         <?php echo e($ikon); ?>
                                     </span>
                                 </div>
@@ -585,7 +782,8 @@ require_once "includes/head.php";
                                 <?php else: ?>
                                     <a
                                         href="<?php echo e($urlLatihan); ?>"
-                                        class="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-navy px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue"
+                                        class="btn-lift mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold text-white transition"
+                                        style="background: <?php echo $warna; ?>;"
                                     >
                                         Mulai Latihan
                                     </a>

@@ -1,3 +1,4 @@
+
 <?php
 $pageTitle = "Latihan Soal Dinamika Rotasi";
 
@@ -105,39 +106,50 @@ require_once "includes/head.php";
 
 <main class="max-w-5xl mx-auto px-4 py-10">
 
-    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 md:p-8">
+    <!-- PROGRESS BAR -->
+    <div class="sticky top-24 z-40 mb-6 rounded-2xl border border-darktext/10 bg-white/90 p-4 shadow-sm backdrop-blur">
+        <div class="flex items-center justify-between gap-3">
+            <p class="text-sm font-semibold text-navy" id="progress-teks">
+                0 soal terjawab
+            </p>
 
-        <div class="mb-8">
-
-            <a href="materi-detail.php?id=<?= $materiId ?>"
-               class="text-blue-600 hover:text-blue-800 text-sm font-medium">
-                ← Kembali ke Materi
+            <a
+                href="materi-detail.php?id=<?= $materiId ?>"
+                class="text-xs font-semibold text-blue transition hover:text-navy"
+            >
+                ← Kembali
             </a>
+        </div>
 
-            <div class="mt-5">
+        <div class="progress-track mt-2 h-2.5">
+            <div
+                id="progress-terjawab"
+                class="progress-fill h-full"
+                style="width: 0%"
+            ></div>
+        </div>
+    </div>
 
-                <p class="text-sm font-semibold text-blue-600 mb-2">
-                    LATIHAN SOAL DINAMIKA ROTASI
-                </p>
+    <div class="rounded-2xl border border-darktext/10 bg-white p-6 shadow-sm md:p-8">
 
-                <h1 class="text-2xl md:text-3xl font-bold text-darktext">
-                    <?= e($namaBagian[$bagian]) ?>
-                </h1>
+        <div class="mb-8 reveal">
+            <p class="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-blue">
+                Latihan Soal Dinamika Rotasi
+            </p>
 
-                <p class="text-gray-500 mt-2">
-                    Kerjakan soal berikut dengan teliti dan pilih jawaban
-                    yang paling tepat.
-                </p>
+            <h1 class="font-heading text-2xl font-bold text-navy md:text-3xl">
+                <?= e($namaBagian[$bagian]) ?>
+            </h1>
 
-            </div>
-
+            <p class="mt-2 text-darktext/60">
+                Kerjakan soal berikut dengan teliti dan pilih jawaban yang paling tepat.
+            </p>
         </div>
 
         <?php if ($totalSoal === 0): ?>
 
-            <div class="bg-yellow-50 border border-yellow-200 rounded-xl p-5">
-
-                <h2 class="font-bold text-yellow-800 mb-2">
+            <div class="rounded-xl border border-yellow-200 bg-yellow-50 p-5">
+                <h2 class="mb-2 font-bold text-yellow-800">
                     Soal Belum Tersedia
                 </h2>
 
@@ -146,57 +158,62 @@ require_once "includes/head.php";
                     <?= e($namaBagian[$bagian]) ?>.
                     Silakan kembali ke halaman materi.
                 </p>
-
             </div>
 
         <?php else: ?>
 
-            <div class="bg-blue-50 border border-blue-100 rounded-xl p-4 mb-8">
-
-                <p class="font-semibold text-blue-800">
+            <div class="reveal mb-8 rounded-xl border border-blue-100 bg-lightblue/60 p-4">
+                <p class="font-semibold text-navy">
                     Petunjuk Pengerjaan
                 </p>
 
-                <p class="text-sm text-blue-700 mt-1">
+                <p class="mt-1 text-sm text-darktext/70">
                     Pilih satu jawaban yang paling tepat pada setiap soal.
                 </p>
 
-                <p class="text-sm font-semibold text-blue-700 mt-3">
+                <p class="mt-3 text-sm font-semibold text-navy">
                     Jumlah soal: <?= $totalSoal ?>
                 </p>
-
             </div>
 
-            <form action="proses-latihan-rotasi.php" method="POST">
+            <form
+                id="form-latihan"
+                action="proses-latihan-rotasi.php"
+                method="POST"
+            >
 
-                <input type="hidden"
-                       name="csrf_token"
-                       value="<?= e($csrfToken) ?>">
+                <input
+                    type="hidden"
+                    name="csrf_token"
+                    value="<?= e($csrfToken) ?>"
+                >
 
-                <input type="hidden"
-                       name="materi_id"
-                       value="<?= $materiId ?>">
+                <input
+                    type="hidden"
+                    name="materi_id"
+                    value="<?= $materiId ?>"
+                >
 
-                <input type="hidden"
-                       name="bagian"
-                       value="<?= e($bagian) ?>">
+                <input
+                    type="hidden"
+                    name="bagian"
+                    value="<?= e($bagian) ?>"
+                >
 
-                <div class="space-y-8">
+                <div class="space-y-6 stagger">
 
                     <?php foreach ($daftarSoal as $index => $soal): ?>
 
-                        <div class="border border-gray-200 rounded-xl p-5">
+                        <div class="rounded-2xl border border-darktext/10 bg-white p-5 shadow-sm transition-shadow hover:shadow-md sm:p-6">
 
-                            <div class="flex items-start gap-3 mb-5">
-
-                                <span class="flex-shrink-0 w-9 h-9 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold">
+                            <div class="mb-5 flex items-start gap-3">
+                                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-navy to-blue font-heading text-sm font-bold text-white shadow-md shadow-navy/30">
                                     <?= $index + 1 ?>
                                 </span>
 
-                                <div class="font-semibold text-darktext leading-relaxed pt-1">
+                                <div class="pt-1 font-semibold leading-relaxed text-darktext">
                                     <?= nl2br(e($soal["pertanyaan"])) ?>
                                 </div>
-
                             </div>
 
                             <?php
@@ -208,27 +225,32 @@ require_once "includes/head.php";
                             ];
                             ?>
 
-                            <div class="space-y-3 ml-12">
+                            <div class="space-y-3 sm:ml-12">
 
                                 <?php foreach ($pilihan as $huruf => $isi): ?>
 
-                                    <label class="flex items-start gap-3 border border-gray-200 rounded-lg p-3 cursor-pointer hover:bg-blue-50 hover:border-blue-300 transition">
+                                    <input
+                                        class="pilihan-input"
+                                        type="radio"
+                                        name="jawaban[<?= (int) $soal["id"] ?>]"
+                                        id="soal<?= (int) $soal["id"] ?>_<?= e($huruf) ?>"
+                                        value="<?= e($huruf) ?>"
+                                        required
+                                    >
 
-                                        <input
-                                            type="radio"
-                                            name="jawaban[<?= (int) $soal["id"] ?>]"
-                                            value="<?= e($huruf) ?>"
-                                            required
-                                            class="mt-1 accent-blue-600"
-                                        >
+                                    <label
+                                        for="soal<?= (int) $soal["id"] ?>_<?= e($huruf) ?>"
+                                        class="pilihan"
+                                    >
+                                        <span class="dot"></span>
 
-                                        <span class="text-sm text-gray-700 leading-relaxed">
-                                            <strong class="uppercase">
+                                        <span class="text-sm leading-relaxed text-gray-700">
+                                            <strong class="mr-1 uppercase">
                                                 <?= e($huruf) ?>.
                                             </strong>
+
                                             <?= e($isi) ?>
                                         </span>
-
                                     </label>
 
                                 <?php endforeach; ?>
@@ -241,21 +263,18 @@ require_once "includes/head.php";
 
                 </div>
 
-                <div class="mt-8 pt-6 border-t border-gray-200">
+                <div class="mt-8 border-t border-darktext/10 pt-6">
 
-                    <div class="bg-yellow-50 border border-yellow-200 rounded-xl p-4 mb-5">
-
+                    <div class="mb-5 rounded-xl border border-yellow-200 bg-yellow-50 p-4">
                         <p class="text-sm text-yellow-800">
-                            Pastikan seluruh soal sudah dijawab sebelum
-                            mengirimkan hasil latihan.
+                            Pastikan seluruh soal sudah dijawab sebelum mengirimkan hasil latihan.
                         </p>
-
                     </div>
 
                     <button
                         type="submit"
                         onclick="return confirm('Apakah kamu yakin ingin mengirimkan jawaban latihan?')"
-                        class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-5 rounded-xl transition"
+                        class="btn-lift w-full rounded-xl bg-navy px-5 py-3.5 font-heading font-semibold text-white transition hover:bg-blue"
                     >
                         Kirim Jawaban
                     </button>

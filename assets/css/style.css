@@ -1,3 +1,8 @@
+
+/* ============================================================
+   PhyZone — Main Stylesheet
+   ============================================================ */
+
 html {
     scroll-behavior: smooth;
 }
@@ -8,11 +13,38 @@ body {
     color: #243247;
 }
 
+/* ---------- Selection & Scrollbar ---------- */
+::selection {
+    background: #173A70;
+    color: #fff;
+}
+
+::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+
+::-webkit-scrollbar-track {
+    background: #f1f0ec;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #c3c9d4;
+    border-radius: 999px;
+    border: 2px solid #f1f0ec;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #3F7FD9;
+}
+
+/* ---------- Animasi dasar ---------- */
 @keyframes fadeUp {
     from {
         opacity: 0;
         transform: translateY(16px);
     }
+
     to {
         opacity: 1;
         transform: translateY(0);
@@ -25,4 +57,235 @@ body {
 
 .animate-fade-up-delay {
     animation: fadeUp 0.7s ease-out 0.15s both;
+}
+
+/* ---------- Reveal on scroll ---------- */
+.reveal {
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+}
+
+.reveal.revealed {
+    opacity: 1;
+    transform: none;
+}
+
+/* Stagger: anak-anak muncul berurutan */
+.stagger > * {
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 0.55s ease, transform 0.55s ease;
+}
+
+.stagger > *:nth-child(1) {
+    transition-delay: 0.02s;
+}
+
+.stagger > *:nth-child(2) {
+    transition-delay: 0.07s;
+}
+
+.stagger > *:nth-child(3) {
+    transition-delay: 0.12s;
+}
+
+.stagger > *:nth-child(4) {
+    transition-delay: 0.17s;
+}
+
+.stagger > *:nth-child(5) {
+    transition-delay: 0.22s;
+}
+
+.stagger > *:nth-child(6) {
+    transition-delay: 0.27s;
+}
+
+.stagger > *:nth-child(7) {
+    transition-delay: 0.32s;
+}
+
+.stagger > *:nth-child(8) {
+    transition-delay: 0.37s;
+}
+
+.stagger > *.revealed {
+    opacity: 1;
+    transform: none;
+}
+
+/* ---------- Navbar ---------- */
+nav {
+    transition: box-shadow 0.3s ease, background-color 0.3s ease;
+}
+
+nav.nav-scrolled {
+    box-shadow: 0 8px 30px -10px rgba(23, 58, 112, 0.25);
+}
+
+.nav-link {
+    position: relative;
+}
+
+.nav-link::after {
+    content: "";
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 4px;
+    height: 2px;
+    border-radius: 2px;
+    background: #3F7FD9;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.25s ease;
+}
+
+.nav-link:hover::after,
+.nav-link.active::after {
+    transform: scaleX(1);
+}
+
+/* ---------- Tombol & kartu ---------- */
+.btn-lift {
+    transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease,
+        background-color 0.2s ease,
+        color 0.2s ease;
+}
+
+.btn-lift:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 22px -8px rgba(23, 58, 112, 0.45);
+}
+
+.btn-lift:active {
+    transform: translateY(0);
+    box-shadow: none;
+}
+
+.card-hover {
+    transition:
+        transform 0.25s ease,
+        box-shadow 0.25s ease,
+        border-color 0.25s ease;
+}
+
+.card-hover:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 14px 34px -12px rgba(23, 58, 112, 0.22);
+    border-color: rgba(63, 127, 217, 0.35);
+}
+
+/* ---------- Teks gradasi ---------- */
+.text-gradient {
+    background: linear-gradient(90deg, #173A70, #3F7FD9);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+/* ---------- Progress bar latihan ---------- */
+.progress-track {
+    background: #DCEEFF;
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.progress-fill {
+    background: linear-gradient(90deg, #3F7FD9, #173A70);
+    border-radius: 999px;
+    transition: width 0.35s ease;
+}
+
+/* ---------- Pilihan ganda custom ---------- */
+.pilihan-input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.pilihan {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    border: 1.5px solid #e5e7eb;
+    border-radius: 14px;
+    padding: 12px 14px;
+    cursor: pointer;
+    background: #fff;
+    transition:
+        border-color 0.2s ease,
+        background 0.2s ease,
+        transform 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.pilihan:hover {
+    border-color: #93c5fd;
+    background: #f6faff;
+    transform: translateX(4px);
+}
+
+.pilihan .dot {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 2px solid #cbd5e1;
+    flex-shrink: 0;
+    margin-top: 2px;
+    position: relative;
+    transition: border-color 0.2s ease;
+}
+
+.pilihan .dot::after {
+    content: "";
+    position: absolute;
+    inset: 3px;
+    border-radius: 50%;
+    background: #173A70;
+    transform: scale(0);
+    transition: transform 0.2s ease;
+}
+
+.pilihan-input:checked + .pilihan {
+    border-color: #173A70;
+    background: #173A70;
+    transform: translateX(4px);
+    box-shadow: 0 8px 20px -8px rgba(23, 58, 112, 0.5);
+}
+
+.pilihan-input:checked + .pilihan,
+.pilihan-input:checked + .pilihan * {
+    color: #fff !important;
+}
+
+.pilihan-input:checked + .pilihan .dot {
+    border-color: rgba(255, 255, 255, 0.9);
+}
+
+.pilihan-input:checked + .pilihan .dot::after {
+    background: #F8C95B;
+    transform: scale(1);
+}
+
+/* ---------- Hero banner ---------- */
+.hero-banner {
+    position: relative;
+    isolation: isolate;
+}
+
+.hero-banner::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: radial-gradient(
+        ellipse at 20% 10%,
+        rgba(63, 127, 217, 0.25),
+        transparent 60%
+    );
+    pointer-events: none;
 }
