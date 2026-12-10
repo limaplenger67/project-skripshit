@@ -8,12 +8,14 @@ $footerLinks = [
 ?>
     <footer class="bg-navy py-12">
         <div class="mx-auto max-w-6xl px-4 sm:px-6">
-            <div class="flex flex-col items-center gap-8 md:flex-row md:justify-between">
-                <div class="text-center md:text-left">
+            <div class="grid gap-10 md:grid-cols-2 lg:grid-cols-4 lg:gap-8">
+                <div class="text-center md:text-left lg:col-span-2">
                     <a href="#beranda" class="inline-flex items-center gap-2">
-                        <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-warmwhite/10 text-warmwhite">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><path d="M20.2 20.2c2.04-2.03.02-7.36-4.5-11.9-4.54-4.52-9.87-6.54-11.9-4.5-2.04 2.03-.02 7.36 4.5 11.9 4.54 4.52 9.87 6.54 11.9 4.5Z"/><path d="M15.7 15.7c4.52-4.54 6.54-9.87 4.5-11.9-2.03-2.04-7.36-.02-11.9 4.5-4.52 4.54-6.54 9.87-4.5 11.9 2.03 2.04 7.36.02 11.9-4.5Z"/></svg>
-                        </span>
+                        <img
+                        src="assets/images/phyzone-icon.png"
+                        alt="Logo PhyZone"
+                        class="h-11 w-11 rounded-xl object-contain"
+                        >
                         <span class="font-heading text-xl font-semibold text-warmwhite">PhyZone</span>
                     </a>
                     <p class="mt-3 max-w-sm text-sm leading-relaxed text-warmwhite/70">
@@ -22,7 +24,7 @@ $footerLinks = [
                 </div>
 
                 <nav aria-label="Navigasi footer">
-                    <ul class="flex flex-wrap items-center justify-center gap-x-7 gap-y-3 md:justify-end">
+                    <ul class="mt-4 flex flex-col items-start gap-3">
                         <?php foreach ($footerLinks as $link): ?>
                             <li>
                                 <a href="<?php echo $link['href']; ?>" class="text-sm font-medium text-warmwhite/80 transition-colors hover:text-warmwhite">
@@ -30,13 +32,47 @@ $footerLinks = [
                                 </a>
                             </li>
                         <?php endforeach; ?>
+                    <h3 class="font-heading text-sm font-bold uppercase tracking-wider text-warmwhite">
+                        Navigasi
+                    </h3>
                     </ul>
                 </nav>
+                <div>
+                    <h3 class="font-heading text-sm font-bold uppercase tracking-wider text-warmwhite">
+                        Materi
+                    </h3>
+                    <ul class="mt-4 flex flex-col gap-3">
+                        <li>
+                            <a href="#materi" class="text-sm text-warmwhite/70 transition hover:text-white">
+                                Vektor
+                            </a>
+                        </li>
+                        <li>
+                            <a href="#materi" class="text-sm text-warmwhite/70 transition hover:text-white">
+                                Dinamika Rotasi
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h3 class="font-heading text-sm font-bold uppercase tracking-wider text-warmwhite">
+                        Pengembang
+                    </h3>
+                    <ul class="mt-4 flex flex-col gap-3">
+                        <li class="text-sm text-warmwhite/70">
+                            Melinda Amru Claudia
+                        </li>
+                        <li class="text-sm text-warmwhite/70">
+                            Putri Suci Ramadani
+                        </li>
+                    </ul>
+                </div>
             </div>
 
-            <div class="mt-10 border-t border-warmwhite/15 pt-6 text-center">
-                <p class="text-sm text-warmwhite/60">
-                    &copy; <?php echo date("Y"); ?> PhyZone. Seluruh hak cipta dilindungi.
+            <div class="mt-12 border-t border-warmwhite/15 pt-6 text-center lg:mt-10">
+                <p class="text-xs text-warmwhite/60">
+                    &copy; <?php echo date("Y"); ?> PhyZone. Media Pembelajaran Fisika.
                 </p>
             </div>
         </div>
