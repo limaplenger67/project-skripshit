@@ -283,6 +283,11 @@ require_once "includes/head.php";
 </main>
 
 <style>
+    .chat-pesan mjx-container svg {
+    display: inline !important;
+    vertical-align: middle !important;
+}
+
 #chat-box {
     scroll-behavior: smooth;
 }
@@ -484,7 +489,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
         if (window.MathJax && window.MathJax.typesetPromise) {
             try {
-                window.MathJax.typesetClear([bubble]);
                 await window.MathJax.typesetPromise([bubble]);
             } catch (error) {
                 console.error("Gagal merender rumus:", error);
